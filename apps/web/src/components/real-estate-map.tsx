@@ -7,8 +7,8 @@ import type { MapMarkerItem, MapMode, MapStyleId, MapViewport } from "@/lib/type
 const NAVER_MAP_SCRIPT_ID = "naver-map-sdk";
 const NAVER_MAP_CLIENT_ID = process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID;
 const INITIAL_ZOOM = 16;
-// 첫 화면은 상계주공12단지(동일로 1538)를 중심으로 연다.
-const INITIAL_CENTER = { lat: 37.6673, lng: 127.0607 };
+// 첫 화면은 상계주공12단지 일대를 중심으로 연다.
+const INITIAL_CENTER = { lat: 37.666374, lng: 127.061741 };
 const CLUSTER_ZOOM = 11.5;
 // "none" 이면 네이버 SDK를 아예 불러오지 않는다(개발·테스트에서 Dynamic Map 이용량 절약).
 const MAP_PROVIDER = process.env.NEXT_PUBLIC_MAP_PROVIDER === "none" ? "none" : "naver";
