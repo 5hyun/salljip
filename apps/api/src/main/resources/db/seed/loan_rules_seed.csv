@@ -1,0 +1,204 @@
+# 대출 규정 초기값(draft). 모두 관리자 검토·승인 후에만 계산에 쓰인다. 출처 URL과 메모를 확인하고 승인할 것.
+# 공식 기준을 아직 확인하지 못한 항목(디딤돌+보금자리 선순위 반영 비율 SENIOR_LIEN_RATIO, 은행 공시 금리 BANK_RATE)은 일부러 넣지 않았다.
+product,item,value_num,value_text,unit,conditions,effective_from,effective_to,source_url,source_published_at,note
+COMMON,REGULATED_AREA,1,,flag,region_code=11110,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11140,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11170,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11200,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11215,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11230,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11260,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11290,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11305,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11320,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11350,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11380,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11410,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11440,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11470,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11500,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11530,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11545,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11560,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11590,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11620,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11650,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11680,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11710,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=11740,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,서울 25개 구 전역 규제지역(2025.10.15 대책). 지정 공고 원문(국토교통부) 확인 후 승인
+COMMON,REGULATED_AREA,1,,flag,region_code=41290,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41210,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41135,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41131,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41133,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41117,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41111,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41115,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41173,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41465,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41430,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41450,2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41463,2026-07-01,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,REGULATED_AREA,1,,flag,region_code=41310,2026-07-01,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,경기 규제지역. 시군구 코드와 지정일을 국토교통부 공고로 확인 후 승인. 화성시 동탄구는 신설 구 코드 확인 전이라 빠져 있음
+COMMON,ACQ_TAX_RATE,1,,%,"home=NONE,ONE;price_max=600000000",2020-01-01,,https://www.law.go.kr/법령/지방세법,,주택 유상취득 6억 이하 1%
+COMMON,ACQ_TAX_RATE,,FORMULA_6_9,%,"home=NONE,ONE;price_min_excl=600000000;price_max=900000000",2020-01-01,,https://www.law.go.kr/법령/지방세법,,6억 초과 9억 이하: (취득가액×2/3억−3)%
+COMMON,ACQ_TAX_RATE,3,,%,"home=NONE,ONE;price_min_excl=900000000",2020-01-01,,https://www.law.go.kr/법령/지방세법,,9억 초과 3%
+COMMON,EDU_TAX_RATIO,0.1,,ratio,,2020-01-01,,https://www.law.go.kr/법령/지방세법,,주택 취득 지방교육세 = 취득세액의 10%(세율 0.1~0.3%)로 단순화. 원문 확인 후 승인
+COMMON,RURAL_TAX_RATE,0.2,,%,area_min_excl=85,2020-01-01,,https://www.law.go.kr/법령/농어촌특별세법,,전용 85㎡ 초과 주택 농어촌특별세 0.2%
+COMMON,ACQ_TAX_RELIEF_MAX,2000000,,KRW,first_time=true;home=NONE;price_max=1200000000,2025-01-01,,https://www.law.go.kr/법령/지방세특례제한법,,생애최초 주택 취득세 감면 최대 200만 원. 일몰 기한과 소득 요건 원문 확인 후 승인
+COMMON,BROKER_FEE_RATE,0.6,,%,price_max=50000000,2021-10-19,,https://www.law.go.kr/법령/공인중개사법시행규칙,,"주택 매매 중개보수 상한 요율(시도 조례 기준, 서울)"
+COMMON,BROKER_FEE_CAP,250000,,KRW,price_max=50000000,2021-10-19,,https://www.law.go.kr/법령/공인중개사법시행규칙,,중개보수 한도액
+COMMON,BROKER_FEE_RATE,0.5,,%,price_min_excl=50000000;price_max=200000000,2021-10-19,,https://www.law.go.kr/법령/공인중개사법시행규칙,,"주택 매매 중개보수 상한 요율(시도 조례 기준, 서울)"
+COMMON,BROKER_FEE_CAP,800000,,KRW,price_min_excl=50000000;price_max=200000000,2021-10-19,,https://www.law.go.kr/법령/공인중개사법시행규칙,,중개보수 한도액
+COMMON,BROKER_FEE_RATE,0.4,,%,price_min_excl=200000000;price_max=900000000,2021-10-19,,https://www.law.go.kr/법령/공인중개사법시행규칙,,"주택 매매 중개보수 상한 요율(시도 조례 기준, 서울)"
+COMMON,BROKER_FEE_RATE,0.5,,%,price_min_excl=900000000;price_max=1200000000,2021-10-19,,https://www.law.go.kr/법령/공인중개사법시행규칙,,"주택 매매 중개보수 상한 요율(시도 조례 기준, 서울)"
+COMMON,BROKER_FEE_RATE,0.6,,%,price_min_excl=1200000000;price_max=1500000000,2021-10-19,,https://www.law.go.kr/법령/공인중개사법시행규칙,,"주택 매매 중개보수 상한 요율(시도 조례 기준, 서울)"
+COMMON,BROKER_FEE_RATE,0.7,,%,price_min_excl=1500000000,2021-10-19,,https://www.law.go.kr/법령/공인중개사법시행규칙,,"주택 매매 중개보수 상한 요율(시도 조례 기준, 서울)"
+BANK,LTV_MAX,40,,%,"region_class=REGULATED;home=NONE,ONE",2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,규제지역 무주택·처분조건부 1주택 40%
+BANK,LTV_MAX,70,,%,region_class=REGULATED;home=NONE;first_time=true,2025-10-16,,https://www.fsc.go.kr/no010101,,규제지역 생애최초 70%. 금융위원회 FAQ(2026.6.30) 원문 확인 후 승인
+BANK,LTV_MAX,60,,%,region_class=REGULATED;home=NONE;income_max=90000000;price_max=800000000,2025-10-16,,https://www.fsc.go.kr/no010101,,"서민·실수요자(부부 9천만 원 이하, 8억 이하, 무주택 세대주) 60%. 세대주 요건은 계산에서 확인하지 못함. 원문 확인 후 승인"
+BANK,LTV_MAX,70,,%,"region_class=CAPITAL,NON_CAPITAL;home=NONE,ONE",2025-06-28,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,비규제지역 70%
+BANK,LTV_MAX,80,,%,region_class=NON_CAPITAL;home=NONE;first_time=true,2025-06-28,,https://www.fsc.go.kr/no010101,,지방 생애최초 80%. 원문 확인 후 승인
+BANK,LTV_MAX,0,,%,"region_class=REGULATED,CAPITAL;home=MULTI",2025-06-28,,https://www.fsc.go.kr/no010101,,수도권·규제지역 추가 주택 구입 주담대 불가. 원문 확인 후 승인
+BANK,LTV_MAX,60,,%,region_class=NON_CAPITAL;home=MULTI,2025-06-28,,https://www.fsc.go.kr/no010101,,지방 추가 구입. 은행별 상이할 수 있음. 원문 확인 후 승인
+BANK,PRICE_CAP,600000000,,KRW,"region_class=REGULATED,CAPITAL;price_max=1500000000",2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,주택가격별 주담대 한도: 15억 이하 6억
+BANK,PRICE_CAP,400000000,,KRW,"region_class=REGULATED,CAPITAL;price_min_excl=1500000000;price_max=2500000000",2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,15억 초과 25억 이하 4억
+BANK,PRICE_CAP,200000000,,KRW,"region_class=REGULATED,CAPITAL;price_min_excl=2500000000",2025-10-16,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,25억 초과 2억
+BANK,DSR_MAX,40,,%,,2024-01-01,,https://www.fsc.go.kr/no040000?cnId=3374,2026-11-23,은행권 DSR 40%
+BANK,STRESS_RATE_ADD,3.0,,%p,"region_class=REGULATED,CAPITAL;rate_type=VARIABLE",2025-10-16,,https://wikitool.co.kr/guides/mortgage-rules-2026,,수도권·규제지역 변동형 스트레스 가산 3.0%p. 2차 자료라 금융위원회 행정지도 원문 확인 후 승인. 혼합·주기형은 일부만 반영(미구현)
+BANK,STRESS_RATE_ADD,0.75,,%p,region_class=NON_CAPITAL;rate_type=VARIABLE,2025-07-01,2026-12-31,https://wikitool.co.kr/guides/mortgage-rules-2026,,지방 0.75%p(2026-12-31까지). 원문 확인 후 승인
+BANK,MATURITY_MAX,30,,year,"region_class=REGULATED,CAPITAL",2025-06-28,,https://www.fsc.go.kr/no010101,,수도권·규제지역 주담대 만기 30년 이내(6.27 대책). 원문 확인 후 승인
+BANK,PAYMENT_BASIS,,FIRST_YEAR,,,2024-01-01,,https://www.fsc.go.kr/no010101,,DSR 연간 원리금 산정 방식. 첫해 기준(보수적)으로 둠. 금융위 DSR 산정 기준 원문 확인 후 승인
+BANK,DSR_INCOME_BASIS,,BORROWER,,,2024-01-01,,https://www.fsc.go.kr/no010101,,은행 DSR 소득을 차주 본인 기준으로 둠. 부부 합산 인정 범위 확인 후 승인
+BANK,ROUNDING_UNIT,1000000,,KRW,,2020-01-01,,https://www.fsc.go.kr/no040000?cnId=3374,,계산 표시 단위(100만 원 내림). 규정이 아니라 표시 규칙
+DIDIMDOL,HOME_STATUS_ALLOWED,,NONE,,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,세대원 전원 무주택
+DIDIMDOL,HOUSEHOLD_HEAD_REQUIRED,1,,flag,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,민법상 성년인 세대주
+DIDIMDOL,NET_ASSET_MAX,511000000,,KRW,,2026-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,2026년도 기준 순자산 5.11억 원
+DIDIMDOL,AREA_MAX,85,,m2,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,전용 85㎡ 이하(수도권 밖 읍·면 100㎡는 미반영)
+DIDIMDOL,LTV_MAX,70,,%,,2025-06-28,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,LTV 70%
+DIDIMDOL,LTV_MAX,80,,%,region_class=NON_CAPITAL;first_time=true,2025-06-28,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,생애최초 80%(수도권·규제지역은 70%)
+DIDIMDOL,DTI_MAX,60,,%,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,DTI 60%
+DIDIMDOL,MATURITY_ALLOWED,,"10,15,20,30",,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,10·15·20·30년
+DIDIMDOL,REPAYMENT_ALLOWED,,"EQUAL_PAYMENT,EQUAL_PRINCIPAL,GRADUATED",,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,원리금균등·원금균등·체증식
+DIDIMDOL,GRADUATED_AGE_MAX,39,,age,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,체증식은 만 40세 미만 근로자·고정금리. 상세 조건 원문 확인
+DIDIMDOL,PAYMENT_BASIS,,LIFETIME_AVG,,,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,2026-07-28,"DTI 연간 원리금 = 전체 상환기간 연평균(체증식은 초기 10년 평균, 미구현)"
+DIDIMDOL,RATE_ADD,-0.2,,%p,region_class=NON_CAPITAL,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,지방 소재 주택 0.2%p 인하
+DIDIMDOL,ROUNDING_UNIT,1000000,,KRW,,2020-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,계산 표시 단위(100만 원 내림)
+DIDIMDOL,INCOME_MAX,60000000,,KRW,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,부부합산 6천만 원
+DIDIMDOL,INCOME_MAX,70000000,,KRW,first_time=true,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,생애최초 7천만 원
+DIDIMDOL,INCOME_MAX,70000000,,KRW,children_min=2,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,2자녀 이상 7천만 원
+DIDIMDOL,INCOME_MAX,85000000,,KRW,newlywed=true,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,신혼 8.5천만 원
+DIDIMDOL,NEWLYWED_SINGLE_INCOME_MAX,60000000,,KRW,newlywed=true,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,신혼 8.5천만 원 초과 시 신청인 1인 6천만 원 이하면 가능(DTI도 1인 기준이나 미반영)
+DIDIMDOL,HOUSE_PRICE_MAX,500000000,,KRW,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,담보주택 평가액 기준
+DIDIMDOL,HOUSE_PRICE_MAX,600000000,,KRW,newlywed=true,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,담보주택 평가액 기준
+DIDIMDOL,HOUSE_PRICE_MAX,600000000,,KRW,children_min=2,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,담보주택 평가액 기준
+DIDIMDOL,PRODUCT_MAX,200000000,,KRW,,2025-06-28,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,2025.6.27 이후 계약분 한도
+DIDIMDOL,PRODUCT_MAX,240000000,,KRW,first_time=true,2025-06-28,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,2025.6.27 이후 계약분 한도
+DIDIMDOL,PRODUCT_MAX,320000000,,KRW,newlywed=true,2025-06-28,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,2025.6.27 이후 계약분 한도
+DIDIMDOL,PRODUCT_MAX,320000000,,KRW,children_min=2,2025-06-28,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,2025.6.27 이후 계약분 한도
+DIDIMDOL,RATE_FLOOR,1.5,,%,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,우대 적용 후 최저 1.5%
+DIDIMDOL,RATE_BASE,2.85,,%,income_max=20000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,2.95,,%,income_max=20000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,3.05,,%,income_max=20000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,3.1,,%,income_max=20000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,3.2,,%,income_min_excl=20000000;income_max=40000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,3.3,,%,income_min_excl=20000000;income_max=40000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,3.4,,%,income_min_excl=20000000;income_max=40000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,3.45,,%,income_min_excl=20000000;income_max=40000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,3.55,,%,income_min_excl=40000000;income_max=70000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,3.65,,%,income_min_excl=40000000;income_max=70000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,3.75,,%,income_min_excl=40000000;income_max=70000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,3.8,,%,income_min_excl=40000000;income_max=70000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,3.9,,%,income_min_excl=70000000;income_max=85000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,4.0,,%,income_min_excl=70000000;income_max=85000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,4.1,,%,income_min_excl=70000000;income_max=85000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,RATE_BASE,4.15,,%,income_min_excl=70000000;income_max=85000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp,,"소득·만기별 기본금리(페이지 확인일 2026-11-24). 금리 유형별 가산(5년 변동 +0.1, 10년 고정 +0.2, 순수 고정 +0.3)은 미반영"
+DIDIMDOL,SMALL_DEPOSIT_DEDUCTION,55000000,,KRW,"region_code=11110,11140,11170,11200,11215,11230,11260,11290,11305,11320,11350,11380,11410,11440,11470,11500,11530,11545,11560,11590,11620,11650,11680,11710,11740",2023-02-21,,https://www.law.go.kr/법령/주택임대차보호법시행령,,"대출금액 = 평가액×LTV − 선순위 − 최우선변제 소액임차보증금(서울 5,500만 원). 아파트·보증 가입 여부에 따라 미차감될 수 있음. 원문 확인 후 승인"
+NEWBORN_DIDIMDOL,HOME_STATUS_ALLOWED,,NONE,,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,세대원 전원 무주택
+NEWBORN_DIDIMDOL,HOUSEHOLD_HEAD_REQUIRED,1,,flag,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,민법상 성년인 세대주
+NEWBORN_DIDIMDOL,NET_ASSET_MAX,511000000,,KRW,,2026-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,2026년도 기준 순자산 5.11억 원
+NEWBORN_DIDIMDOL,AREA_MAX,85,,m2,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,전용 85㎡ 이하(수도권 밖 읍·면 100㎡는 미반영)
+NEWBORN_DIDIMDOL,LTV_MAX,70,,%,,2025-06-28,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,LTV 70%
+NEWBORN_DIDIMDOL,LTV_MAX,80,,%,region_class=NON_CAPITAL;first_time=true,2025-06-28,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,생애최초 80%(수도권·규제지역은 70%)
+NEWBORN_DIDIMDOL,DTI_MAX,60,,%,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,DTI 60%
+NEWBORN_DIDIMDOL,MATURITY_ALLOWED,,"10,15,20,30",,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,10·15·20·30년
+NEWBORN_DIDIMDOL,REPAYMENT_ALLOWED,,"EQUAL_PAYMENT,EQUAL_PRINCIPAL,GRADUATED",,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,원리금균등·원금균등·체증식
+NEWBORN_DIDIMDOL,GRADUATED_AGE_MAX,39,,age,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,체증식은 만 40세 미만 근로자·고정금리. 상세 조건 원문 확인
+NEWBORN_DIDIMDOL,PAYMENT_BASIS,,LIFETIME_AVG,,,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,2026-07-28,"DTI 연간 원리금 = 전체 상환기간 연평균(체증식은 초기 10년 평균, 미구현)"
+NEWBORN_DIDIMDOL,RATE_ADD,-0.2,,%p,region_class=NON_CAPITAL,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,지방 소재 주택 0.2%p 인하
+NEWBORN_DIDIMDOL,ROUNDING_UNIT,1000000,,KRW,,2020-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,계산 표시 단위(100만 원 내림)
+NEWBORN_DIDIMDOL,NEWBORN_REQUIRED,1,,flag,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,대출접수일 기준 2년 내 출산(입양)
+NEWBORN_DIDIMDOL,INCOME_MAX,130000000,,KRW,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,부부합산 1.3억 원
+NEWBORN_DIDIMDOL,INCOME_MAX,200000000,,KRW,dual_income=true,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,맞벌이 2억 원
+NEWBORN_DIDIMDOL,EACH_INCOME_MAX,130000000,,KRW,dual_income=true,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,맞벌이는 부부 각 1인 1.3억 원 이하
+NEWBORN_DIDIMDOL,HOUSE_PRICE_MAX,900000000,,KRW,,2025-01-01,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,평가액 9억 원 이하
+NEWBORN_DIDIMDOL,PRODUCT_MAX,400000000,,KRW,,2025-06-28,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,최대 4억 원(2025.6.27 이후 계약)
+NEWBORN_DIDIMDOL,RATE_BASE,1.8,,%,income_max=20000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,1.9,,%,income_max=20000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.0,,%,income_max=20000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.05,,%,income_max=20000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.15,,%,income_min_excl=20000000;income_max=40000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.25,,%,income_min_excl=20000000;income_max=40000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.35,,%,income_min_excl=20000000;income_max=40000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.4,,%,income_min_excl=20000000;income_max=40000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.4,,%,income_min_excl=40000000;income_max=60000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.5,,%,income_min_excl=40000000;income_max=60000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.6,,%,income_min_excl=40000000;income_max=60000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.65,,%,income_min_excl=40000000;income_max=60000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.65,,%,income_min_excl=60000000;income_max=85000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.75,,%,income_min_excl=60000000;income_max=85000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.85,,%,income_min_excl=60000000;income_max=85000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.9,,%,income_min_excl=60000000;income_max=85000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,2.9,,%,income_min_excl=85000000;income_max=100000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.0,,%,income_min_excl=85000000;income_max=100000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.1,,%,income_min_excl=85000000;income_max=100000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.2,,%,income_min_excl=85000000;income_max=100000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.2,,%,income_min_excl=100000000;income_max=130000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.3,,%,income_min_excl=100000000;income_max=130000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.4,,%,income_min_excl=100000000;income_max=130000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.5,,%,income_min_excl=100000000;income_max=130000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.5,,%,dual_income=true;income_min_excl=130000000;income_max=150000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.6,,%,dual_income=true;income_min_excl=130000000;income_max=150000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.7,,%,dual_income=true;income_min_excl=130000000;income_max=150000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.8,,%,dual_income=true;income_min_excl=130000000;income_max=150000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.85,,%,dual_income=true;income_min_excl=150000000;income_max=170000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,3.95,,%,dual_income=true;income_min_excl=150000000;income_max=170000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,4.05,,%,dual_income=true;income_min_excl=150000000;income_max=170000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,4.15,,%,dual_income=true;income_min_excl=150000000;income_max=170000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,4.2,,%,dual_income=true;income_min_excl=170000000;income_max=200000000;maturity=10,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,4.3,,%,dual_income=true;income_min_excl=170000000;income_max=200000000;maturity=15,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,4.4,,%,dual_income=true;income_min_excl=170000000;income_max=200000000;maturity=20,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+NEWBORN_DIDIMDOL,RATE_BASE,4.5,,%,dual_income=true;income_min_excl=170000000;income_max=200000000;maturity=30,2026-11-24,,https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030801.jsp,,특례금리(기본 5년) 소득·만기별(페이지 확인일 2026-11-24). 특례 종료 후 금리는 미반영
+BOGEUMJARI,HOME_STATUS_ALLOWED,,"NONE,ONE",,,2025-01-01,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,무주택 또는 1주택(기존 주택 처분 조건)
+BOGEUMJARI,INCOME_MAX,70000000,,KRW,,2025-01-01,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,부부합산 7천만 원. 자녀 수별 완화 기준은 원문 확인 후 추가
+BOGEUMJARI,NEWLYWED_SINGLE_INCOME_MAX,70000000,,KRW,newlywed=true,2025-01-01,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,신혼가구는 부부 중 1인(채무자) 7천만 원 이하면 가능
+BOGEUMJARI,HOUSE_PRICE_MAX,600000000,,KRW,,2025-01-01,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,6억 원 이하 주택
+BOGEUMJARI,PRODUCT_MAX,360000000,,KRW,,2025-06-28,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,최대 3.6억 원
+BOGEUMJARI,PRODUCT_MAX,400000000,,KRW,children_min=3,2025-06-28,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,다자녀 4억 원(다자녀 정의 원문 확인)
+BOGEUMJARI,PRODUCT_MAX,420000000,,KRW,first_time=true,2025-06-28,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,생애최초 4.2억 원
+BOGEUMJARI,LTV_MAX,70,,%,"region_class=CAPITAL,NON_CAPITAL",2025-06-28,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,아파트 LTV 70%
+BOGEUMJARI,LTV_MAX,60,,%,region_class=REGULATED,2025-06-28,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,2026-07-28,규제지역 아파트 10%p 차감
+BOGEUMJARI,LTV_MAX,70,,%,region_class=REGULATED;first_time=true,2025-06-28,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,2026-07-28,규제지역이라도 생애최초는 차감하지 않음
+BOGEUMJARI,LTV_MAX,70,,%,region_class=REGULATED;home=NONE;income_max=70000000;price_max=600000000,2025-06-28,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,2026-07-28,"실수요자(무주택, 6억 이하, 부부 7천만 원 이하) 차감 없음"
+BOGEUMJARI,LTV_MAX,80,,%,region_class=NON_CAPITAL;first_time=true,2025-06-28,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,생애최초 80%(수도권·규제지역 70%). 보증 종류별 세부 원문 확인
+BOGEUMJARI,DTI_MAX,60,,%,,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,2026-07-28,DTI 60%
+BOGEUMJARI,DTI_MAX,50,,%,region_class=REGULATED,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,2026-07-28,규제지역 10%p 차감
+BOGEUMJARI,DTI_MAX,60,,%,region_class=REGULATED;first_time=true,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,2026-07-28,생애최초는 차감 안 함
+BOGEUMJARI,DTI_MAX,60,,%,region_class=REGULATED;home=NONE;income_max=70000000;price_max=600000000,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,2026-07-28,실수요자는 차감 안 함
+BOGEUMJARI,MATURITY_ALLOWED,,"10,15,20,30,40,50",,,2025-01-01,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,10~50년
+BOGEUMJARI,MATURITY_AGE_MAX,39,,age,maturity=40,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,,"40년: 만 39세 이하(신혼 49세), 50년: 만 34세 이하(신혼 39세)"
+BOGEUMJARI,MATURITY_AGE_MAX,49,,age,maturity=40;newlywed=true,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,,"40년: 만 39세 이하(신혼 49세), 50년: 만 34세 이하(신혼 39세)"
+BOGEUMJARI,MATURITY_AGE_MAX,34,,age,maturity=50,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,,"40년: 만 39세 이하(신혼 49세), 50년: 만 34세 이하(신혼 39세)"
+BOGEUMJARI,MATURITY_AGE_MAX,39,,age,maturity=50;newlywed=true,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,,"40년: 만 39세 이하(신혼 49세), 50년: 만 34세 이하(신혼 39세)"
+BOGEUMJARI,REPAYMENT_ALLOWED,,"EQUAL_PAYMENT,EQUAL_PRINCIPAL,GRADUATED",,,2025-01-01,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,원리금균등·원금균등·체증식
+BOGEUMJARI,GRADUATED_AGE_MAX,39,,age,,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,,"체증식은 만 39세 이하 + 공사 사전심사, 50년 불가"
+BOGEUMJARI,PAYMENT_BASIS,,LIFETIME_AVG,,,2025-01-01,,https://www.hf.go.kr/cms/etcResourceDown.do?key=%24cms%24AwRg%20sBsHgTJwDsBmEA6ADgEwGZA&site=%24cms%24NYeyA,2026-07-28,DTI 연간 원리금 = 전체 원금상환기간 연평균
+BOGEUMJARI,RATE_BASE,5.1,,%,maturity=10,2026-11-09,,http://www.hf.go.kr/ko/sub01/sub01_01_04.do,2026-11-09,"u-보금자리론 기준금리(아낌e-보금자리론은 0.1%p 낮음). 10~30년은 HF 오픈API로 갱신, 40·50년은 공시 페이지 기준"
+BOGEUMJARI,RATE_BASE,5.2,,%,maturity=15,2026-11-09,,http://www.hf.go.kr/ko/sub01/sub01_01_04.do,2026-11-09,"u-보금자리론 기준금리(아낌e-보금자리론은 0.1%p 낮음). 10~30년은 HF 오픈API로 갱신, 40·50년은 공시 페이지 기준"
+BOGEUMJARI,RATE_BASE,5.25,,%,maturity=20,2026-11-09,,http://www.hf.go.kr/ko/sub01/sub01_01_04.do,2026-11-09,"u-보금자리론 기준금리(아낌e-보금자리론은 0.1%p 낮음). 10~30년은 HF 오픈API로 갱신, 40·50년은 공시 페이지 기준"
+BOGEUMJARI,RATE_BASE,5.3,,%,maturity=30,2026-11-09,,http://www.hf.go.kr/ko/sub01/sub01_01_04.do,2026-11-09,"u-보금자리론 기준금리(아낌e-보금자리론은 0.1%p 낮음). 10~30년은 HF 오픈API로 갱신, 40·50년은 공시 페이지 기준"
+BOGEUMJARI,RATE_BASE,5.35,,%,maturity=40,2026-11-09,,http://www.hf.go.kr/ko/sub01/sub01_01_04.do,2026-11-09,"u-보금자리론 기준금리(아낌e-보금자리론은 0.1%p 낮음). 10~30년은 HF 오픈API로 갱신, 40·50년은 공시 페이지 기준"
+BOGEUMJARI,RATE_BASE,5.4,,%,maturity=50,2026-11-09,,http://www.hf.go.kr/ko/sub01/sub01_01_04.do,2026-11-09,"u-보금자리론 기준금리(아낌e-보금자리론은 0.1%p 낮음). 10~30년은 HF 오픈API로 갱신, 40·50년은 공시 페이지 기준"
+BOGEUMJARI,RATE_ADD,0.2,,%p,region_class=REGULATED,2025-10-16,,http://www.hf.go.kr/ko/sub01/sub01_01_04.do,2026-11-09,담보주택이 규제지역이면 0.2%p 가산
+BOGEUMJARI,RATE_PREFERENCE_MAX,1.0,,%p,,2025-01-01,,http://www.hf.go.kr/ko/sub01/sub01_01_04.do,2026-11-09,우대금리 최대 1.0%p(요건별)
+BOGEUMJARI,ROUNDING_UNIT,1000000,,KRW,,2020-01-01,,http://www.hf.go.kr/ko/sub01/sub01_01_01.do,,100만 원 단위 취급

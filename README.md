@@ -34,6 +34,39 @@ npm run dev:web   # Next.js dev 서버 (localhost:3000, apps/web/.env.local 사�
 
 `dev:db`는 `docker-compose.dev.yml`을 함께 적용해 db 포트를 `127.0.0.1:15432`로 엽니다(기본 compose의 backend 네트워크는 internal이라 포트가 노출되지 않음). `scripts/dev-api.sh`가 루트 `.env`를 읽은 뒤 DB 주소만 `localhost:15432`로 바꿔 API를 띄웁니다. 웹 코드는 저장 즉시 반영되고, API는 재시작하면 반영됩니다. DB 종료는 `docker compose stop db`입니다.
 
+### 초등학교 레이어와 통학구역
+
+학교 위치는 공공데이터포털 「전국초중등학교위치표준데이터」, 통학구역은 학구도안내서비스(한국교육시설안전원) 공개 자료만 씁니다(네이버 지도 응답은 저장하지 않음). 점수·순위는 보여주지 않습니다. 통학구역은 공개 학구도 기준이라 실제 배정과 다를 수 있다고 화면에 함께 안내합니다.
+
+```bash
+# 1) 서울 학교 위치 수집 (루트 .env 에 DATA_GO_KR_API_KEY 필요, 키는 로그에 남지 않음)
+cd apps/api && ./gradlew bootRun --args='--spring.main.web-application-type=none --housing-lab.schools.ingest=seoul'
+#    키 발급 전/API 장애 시: 포털 "파일 다운로드" CSV로 같은 과정 실행
+#    ./gradlew bootRun --args='--spring.main.web-application-type=none --housing-lab.schools.ingest-file=/경로/전국초중등학교위치표준데이터.csv'
+
+# 2) 초등학교 통학구역 넣기 (학교 위치를 먼저 넣은 뒤, 3월·9월 기준 자료가 나오면 다시 실행)
+./gradlew bootRun --args='--spring.main.web-application-type=none --housing-lab.schools.zones=/경로/초등학교통학구역.zip --housing-lab.schools.zone-links=/경로/학교학구도연계정보.csv'
+```
+
+API: `GET /api/v1/schools?bbox=minLng,minLat,maxLng,maxLat`(초등학교), `GET /api/v1/buildings/{id}/schools`(그 건물의 통학구역 학교), `GET /api/v1/schools/{id}/buildings`(통학구역 안 건물).
+
+### 대출 가이드·계산기 (/loan, /loan/guide, 관리자 /admin/loan)
+
+- 결과는 "공개된 규정 기준 예상 한도"이고 승인 판정이 아니다. 숫자는 모두 규정 테이블(`loan_rules`) + 결정적 계산 코드에서 나오고, LLM 은 숫자를 만들지 않는다.
+- 계산은 **관리자가 승인한 규정만** 쓴다. 처음엔 시드 201건이 모두 draft 라 화면은 '확인 필요'만 보여 준다.
+  `/admin/loan` 에서 출처 원문과 맞춰 본 뒤 영향 미리보기 → 승인한다. 승인할 때마다 규정 버전이 생기고 계산 결과에 버전이 남는다.
+- 시드: `apps/api/src/main/resources/db/seed/loan_rules_seed.csv` (V7 이 draft 로 적재, 같은 내용은 같은 id 라 중복되지 않음)
+- 수집: `LOAN_COLLECT_ENABLED=true` 면 매시 15분에 주기가 된 출처를 가져온다(robots.txt 확인, 해시 비교, 변경 알림).
+  - HF u-보금자리론 금리: `DATA_GO_KR_API_KEY`, 5대 은행 공시 금리: `FINLIFE_API_KEY` → 값 그대로 draft
+  - 정책 페이지 변경 + `OPENAI_API_KEY` 가 있으면 후보 추출. 근거 문장이 원문에 그대로 있고 값이 그 문장에 있어야 draft 가 된다.
+  - 은행연합회 소비자포털은 robots.txt 가 전체 차단이라 쓰지 않는다.
+- 개인 입력(소득·자산)은 저장하지 않는다. `save=true` 요청만 90일 보관(`LOAN_RUN_KEEP_DAYS`).
+
+```bash
+# 실제 DB 로 저장소·재현성 테스트 (변경은 롤백)
+cd apps/api && POSTGIS_TEST_URL=jdbc:postgresql://localhost:15432/housing_lab ./gradlew test --tests '*LoanRepositoryPostgisTest'
+```
+
 ### 전체 Docker (홈서버 배포와 동일)
 
 ```bash

@@ -53,6 +53,13 @@ public class JdbcCatalog {
     return jdbc.query(BUILDING_SQL + " AND b.region_code = ANY (?)", JdbcCatalog::building, (Object) textArray(regionCodes));
   }
 
+  /** id로 건물을 찾는다. 좌표가 없는 건물과 잘못된 id는 빠진다. */
+  public List<Building> buildingsByIds(Collection<String> ids) {
+    var valid = ids.stream().filter(JdbcCatalog::isDatabaseId).toList();
+    if (valid.isEmpty()) return List.of();
+    return jdbc.query(BUILDING_SQL + " AND b.id = ANY (?::uuid[])", JdbcCatalog::building, (Object) textArray(valid));
+  }
+
   /** {@code from} 이후 계약된, 해제되지 않은 유사면적 매매. */
   public List<Trade> sales(Collection<String> regionCodes, LocalDate from, BigDecimal areaMin, BigDecimal areaMax) {
     return jdbc.query("SELECT " + TRADE_COLUMNS + """

@@ -44,7 +44,7 @@ class AdminUsageControllerTest {
     assertThat(report.source()).isEqualTo("minipc");
     assertThat(report.sync().sender()).isFalse();
     assertThat(report.providers()).extracting(ProviderInfo::id)
-        .containsExactly("MOLIT", "VWORLD", "SEOUL_OPEN_DATA", "NAVER_MAP");
+        .containsExactly("MOLIT", "VWORLD", "SEOUL_OPEN_DATA", "NAVER_MAP", "SCHOOL_LOCATION", "HF_ULOAN_RATE", "FINLIFE", "OPENAI", "REB_RONE");
     assertThat(report.providers()).filteredOn(p -> p.id().equals("VWORLD"))
         .extracting(ProviderInfo::dailyLimit).containsExactly(40000);
   }
