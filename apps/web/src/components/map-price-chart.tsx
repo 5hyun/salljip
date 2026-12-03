@@ -27,35 +27,39 @@ export default function MapPriceChart({
     const chart = echarts.init(elementRef.current);
     const ordered = [...trades].sort((a, b) => a.contractDate.localeCompare(b.contractDate));
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // 색은 globals.css 디자인 토큰에서 읽어 지도·목록과 같은 팔레트를 쓴다.
+    const tokens = getComputedStyle(document.documentElement);
+    const token = (name: string) => tokens.getPropertyValue(name).trim();
+    const lineColor = token(mode === "PAST" ? "--past" : "--brand");
     chart.setOption({
       animation: !reducedMotion,
       animationDuration: 420,
-      grid: { left: 6, right: 10, top: 16, bottom: 22, containLabel: true },
+      grid: { left: 6, right: mode === "PAST" ? 30 : 10, top: 16, bottom: 22, containLabel: true },
       tooltip: {
         trigger: "axis",
         borderWidth: 0,
-        backgroundColor: "#191f28",
-        textStyle: { color: "#fff", fontSize: 12, fontWeight: 600 },
+        backgroundColor: token("--fg-strong"),
+        textStyle: { color: token("--fg-on-accent"), fontSize: 12, fontWeight: 600 },
         valueFormatter: (value: unknown) => `${currency.format(Number(value))}원`,
       },
       xAxis: {
         type: "category",
         boundaryGap: false,
         data: ordered.map((trade) => trade.contractDate.slice(0, 7).replace("-", ".")),
-        axisLine: { lineStyle: { color: "#eef0f3" } },
+        axisLine: { lineStyle: { color: token("--border-subtle") } },
         axisTick: { show: false },
-        axisLabel: { color: "#8b95a1", fontSize: 11, fontWeight: 550, interval: 1 },
+        axisLabel: { color: token("--fg-assistive"), fontSize: 11, fontWeight: 550, hideOverlap: true },
       },
       yAxis: {
         type: "value",
         scale: true,
         axisLabel: {
-          color: "#8b95a1",
+          color: token("--fg-assistive"),
           fontSize: 11,
           fontWeight: 550,
           formatter: (value: number) => `${(value / 100_000_000).toFixed(1)}억`,
         },
-        splitLine: { lineStyle: { color: "#f2f4f6" } },
+        splitLine: { lineStyle: { color: token("--border-subtle") } },
       },
       series: [{
         type: "line",
@@ -63,14 +67,14 @@ export default function MapPriceChart({
         smooth: 0.28,
         showSymbol: ordered.length < 8,
         symbolSize: 6,
-        lineStyle: { color: mode === "PAST" ? "#4c6ef5" : "#ff6b3d", width: 3 },
-        itemStyle: { color: mode === "PAST" ? "#4c6ef5" : "#ff6b3d" },
-        areaStyle: { color: mode === "PAST" ? "rgba(76,110,245,.12)" : "rgba(255,107,61,.12)" },
+        lineStyle: { color: lineColor, width: ordered.length > 60 ? 1.5 : 3 },
+        itemStyle: { color: lineColor },
+        areaStyle: { color: lineColor, opacity: 0.12 },
         markLine: mode === "PAST" ? {
           silent: true,
           symbol: "none",
-          lineStyle: { color: "#3451d1", type: "dashed" },
-          label: { formatter: selectedMonth.replace("-", "."), color: "#3451d1", fontSize: 11, fontWeight: 650 },
+          lineStyle: { color: token("--past-deep"), type: "dashed" },
+          label: { formatter: selectedMonth.replace("-", "."), color: token("--past-deep"), fontSize: 11, fontWeight: 650 },
           data: [{ xAxis: selectedMonth.replace("-", ".") }],
         } : undefined,
       }],

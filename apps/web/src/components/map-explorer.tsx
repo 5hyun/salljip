@@ -1,31 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import {
-  ArrowLeftRight,
-  Building2,
-  CalendarClock,
-  ChevronDown,
-  CircleAlert,
-  Clock3,
-  Equal,
-  Filter,
-  History,
-  Layers3,
-  LoaderCircle,
-  MapPin,
-  Palette,
-  Search,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  TrendingDown,
-  TrendingUp,
-  X,
-} from "lucide-react";
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { getMapListings, getTrades, searchHistoricalOptions } from "@/lib/api";
+import Link from "next/link";
+import { BookOpen, Calculator, ChevronDown, ChevronRight, CircleAlert, ExternalLink, History, LoaderCircle, MapPin, Search, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import BrandMark from "@/components/brand-mark";
+import DetailPanel from "@/components/detail-panel";
+import FilterBar from "@/components/filter-bar";
+import SchoolPanel, { type Loadable } from "@/components/school-panel";
+import { getBuildingSchools, getMapListings, getRegionPrice, getSchoolBuildings, getSchools, getTrades, searchHistoricalOptions } from "@/lib/api";
+import { TRANSACTION_LABELS, changeLabel, changeTone, compactMoney, floorLabel, fullMoney, koreanMoney, monthLabel, percentChange, shortDate, tradePrice } from "@/lib/format";
 import type {
+  Building,
+  BuildingSchoolsResponse,
   HistoricalResponse,
   MapFilters,
   MapListing,
@@ -33,19 +20,17 @@ import type {
   MapMode,
   MapStyleId,
   MapViewport,
+  RegionPrice,
+  SchoolBuildingsResponse,
+  SchoolPin,
   SearchForm,
   Trade,
-  TransactionType,
 } from "@/lib/types";
 import { PROPERTY_TYPE_LABEL } from "@/lib/types";
 
 const RealEstateMap = dynamic(() => import("@/components/real-estate-map"), {
   ssr: false,
-  loading: () => <div className="map-stage-loading"><LoaderCircle aria-hidden="true" /> 지도를 준비하는 중…</div>,
-});
-const MapPriceChart = dynamic(() => import("@/components/map-price-chart"), {
-  ssr: false,
-  loading: () => <div className="detail-chart-loading">가격 추이를 불러오는 중…</div>,
+  loading: () => <div className="map-stage-loading"><LoaderCircle className="spin" size={18} aria-hidden="true" /> 지도를 준비하는 중…</div>,
 });
 
 const INITIAL_FILTERS: MapFilters = {
@@ -67,27 +52,12 @@ const INITIAL_HISTORY: SearchForm = {
   acquisitionCostKrw: 12_000_000,
 };
 
-const compactMoney = new Intl.NumberFormat("ko-KR", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-const fullMoney = new Intl.NumberFormat("ko-KR");
-const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
-  year: "numeric",
-  month: "short",
-  day: "numeric",
-});
-const shortDateFormatter = new Intl.DateTimeFormat("ko-KR", { year: "2-digit", month: "2-digit", day: "2-digit" });
-const TRANSACTION_LABELS: Record<TransactionType, string> = {
-  SALE: "매매",
-  JEONSE: "전세",
-  MONTHLY: "월세",
-};
-const MAP_STYLE_CHOICES: Array<{ id: MapStyleId; label: string; description: string }> = [
-  { id: "NORMAL", label: "일반", description: "네이버 기본 벡터 지도" },
-  { id: "TERRAIN", label: "지형", description: "산과 지형 정보가 강조된 지도" },
-  { id: "HYBRID", label: "위성", description: "지명과 도로가 함께 보이는 위성 지도" },
-];
+const HISTORY_FIRST_MONTH = "2018-01";
+const HISTORY_LAST_MONTH = "2026-11";
+// 목록은 이만큼만 그린다. 나머지는 지도를 확대하면 보인다.
+const LIST_LIMIT = 100;
+type SheetSize = "peek" | "half" | "full";
+const NEXT_SHEET: Record<SheetSize, SheetSize> = { peek: "half", half: "full", full: "peek" };
 
 function monthToIndex(value: string) {
   const [year, month] = value.split("-").map(Number);
@@ -100,22 +70,40 @@ function indexToMonth(value: number) {
   return `${year}-${String(month).padStart(2, "0")}`;
 }
 
-function tradePrice(trade: Trade) {
-  if (trade.transactionType === "MONTHLY") {
-    return `보증금 ${compactMoney.format(trade.priceKrw)}원 · 월 ${fullMoney.format(trade.monthlyRentKrw / 10_000)}만원`;
-  }
-  return `${compactMoney.format(trade.priceKrw)}원`;
-}
-
-function percentChange(current: number, previous?: number | null) {
-  if (!previous) return null;
-  return ((current - previous) / previous) * 100;
-}
-
 function listingPriceValue(listing: MapListing, which: "latest" | "previous") {
   const trade = which === "latest" ? listing.latestTrade : listing.previousTrade;
   if (!trade) return null;
   return trade.transactionType === "MONTHLY" ? trade.monthlyRentKrw : trade.priceKrw;
+}
+
+type SortId = "recent" | "priceAsc" | "priceDesc" | "change";
+const SORT_LABELS: Record<MapMode, Array<[SortId, string]>> = {
+  CURRENT: [["recent", "최근 거래순"], ["priceAsc", "낮은 가격순"], ["priceDesc", "높은 가격순"], ["change", "변동 큰 순"]],
+  PAST: [["priceAsc", "낮은 가격순"], ["priceDesc", "높은 가격순"], ["change", "많이 오른 순"]],
+};
+
+// 한국부동산원 시도별 아파트 시세. 표본조사 값이라 실거래가와 따로 보여준다.
+function RegionPriceCard({ price }: { price: RegionPrice }) {
+  const [open, setOpen] = useState(false);
+  const delta = (now: number | null, prev: number | null) => {
+    if (now === null || prev === null || now === prev) return null;
+    const diff = now - prev;
+    return <em className={`change-chip ${diff > 0 ? "up" : "down"}`}>{diff > 0 ? "▲" : "▼"} {koreanMoney(Math.abs(diff))}</em>;
+  };
+  return <section className="region-price" aria-label={`${price.label} 아파트 시세`}>
+    <header>
+      <strong>{price.label} 아파트 시세</strong>
+      <span>{monthLabel(price.month)}</span>
+      <button type="button" aria-expanded={open} aria-label="이 시세는 어떤 자료인가요?" onClick={() => setOpen((value) => !value)}><CircleAlert size={14} aria-hidden="true" /></button>
+    </header>
+    <dl>
+      <div><dt>중위</dt><dd>{price.medianKrw === null ? "-" : koreanMoney(price.medianKrw)}{delta(price.medianKrw, price.previousMedianKrw)}</dd></div>
+      <div><dt>평균</dt><dd>{price.meanKrw === null ? "-" : koreanMoney(price.meanKrw)}{delta(price.meanKrw, price.previousMeanKrw)}</dd></div>
+    </dl>
+    {open
+      ? <p>{price.note} 전월({price.previousMonth ? monthLabel(price.previousMonth) : "-"}) 대비 변화예요. <a href={price.sourceUrl} target="_blank" rel="noopener noreferrer">{price.source} <ExternalLink size={11} aria-hidden="true" /></a></p>
+      : <small>한국부동산원 · 표본조사 시세</small>}
+  </section>;
 }
 
 function subscribeMobile(callback: () => void) {
@@ -132,86 +120,68 @@ function getMobileServerSnapshot() {
   return false;
 }
 
-function BrandMark() {
-  return <svg className="map-brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-    <rect width="40" height="40" rx="12" fill="currentColor" />
-    <path d="M10 19.4 20 11l10 8.4V29a1.6 1.6 0 0 1-1.6 1.6H11.6A1.6 1.6 0 0 1 10 29z" fill="#fff" />
-    <path d="M20 27.4s-4.6-2.7-4.6-5.8a2.4 2.4 0 0 1 4.6-1.1 2.4 2.4 0 0 1 4.6 1.1c0 3.1-4.6 5.8-4.6 5.8z" fill="currentColor" />
-  </svg>;
+// 첫 방문 안내를 봤는지 브라우저에 기억한다. 저장소를 못 쓰는 환경에서는 이번 방문 동안만 기억한다.
+const WELCOME_KEY = "salljip:welcome-seen";
+const welcomeListeners = new Set<() => void>();
+let welcomeSeenThisVisit = false;
+
+function subscribeWelcome(callback: () => void) {
+  welcomeListeners.add(callback);
+  return () => { welcomeListeners.delete(callback); };
 }
 
-function FilterFields({
-  draft,
-  onChange,
-  mode,
-}: {
-  draft: MapFilters;
-  onChange: <K extends keyof MapFilters>(key: K, value: MapFilters[K]) => void;
-  mode: MapMode;
-}) {
-  return <>
-    <label className="field-group">
-      <span>지역</span>
-      <div className="select-wrap">
-        <MapPin size={16} aria-hidden="true" />
-        <select name="region" value={draft.regionCode} onChange={(event) => onChange("regionCode", event.target.value)} autoComplete="off">
-          <option value="11350">서울특별시 노원구</option>
-          <option value="11380" disabled>은평구 · 준비 중</option>
-        </select>
-        <ChevronDown size={15} aria-hidden="true" />
-      </div>
-    </label>
-    {mode === "CURRENT" ? <fieldset className="filter-fieldset">
-      <legend>거래 유형</legend>
-      <div className="segment-control transaction-segments">
-        {(Object.keys(TRANSACTION_LABELS) as TransactionType[]).map((type) => <button
-          className={draft.transactionType === type ? "active" : ""}
-          key={type}
-          type="button"
-          onClick={() => onChange("transactionType", type)}
-        >{TRANSACTION_LABELS[type]}</button>)}
-      </div>
-    </fieldset> : null}
-    <fieldset className="filter-fieldset">
-      <legend>{draft.transactionType === "MONTHLY" ? "보증금" : "가격"}</legend>
-      <div className="range-fields">
-        <label><span className="sr-only">최소 가격</span><input name="priceMin" type="number" min="0" step="10000000" inputMode="numeric" autoComplete="off" value={draft.priceMin} onChange={(event) => onChange("priceMin", Number(event.target.value))} /></label>
-        <i>–</i>
-        <label><span className="sr-only">최대 가격</span><input name="priceMax" type="number" min="0" step="10000000" inputMode="numeric" autoComplete="off" value={draft.priceMax} onChange={(event) => onChange("priceMax", Number(event.target.value))} /></label>
-      </div>
-      <small>{compactMoney.format(draft.priceMin)}원 – {compactMoney.format(draft.priceMax)}원</small>
-    </fieldset>
-    <fieldset className="filter-fieldset">
-      <legend>전용면적</legend>
-      <div className="range-fields">
-        <label><span className="sr-only">최소 면적</span><input name="areaMin" type="number" min="1" max="300" inputMode="decimal" autoComplete="off" value={draft.areaMin} onChange={(event) => onChange("areaMin", Number(event.target.value))} /></label>
-        <i>–</i>
-        <label><span className="sr-only">최대 면적</span><input name="areaMax" type="number" min="1" max="300" inputMode="decimal" autoComplete="off" value={draft.areaMax} onChange={(event) => onChange("areaMax", Number(event.target.value))} /></label>
-        <b>㎡</b>
-      </div>
-    </fieldset>
-  </>;
+function getWelcomeSeen() {
+  if (welcomeSeenThisVisit) return true;
+  try {
+    return window.localStorage.getItem(WELCOME_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function getWelcomeSeenOnServer() {
+  return true;
+}
+
+function markWelcomeSeen() {
+  welcomeSeenThisVisit = true;
+  try {
+    window.localStorage.setItem(WELCOME_KEY, "1");
+  } catch {
+    // 저장하지 못해도 이번 방문에서는 다시 띄우지 않는다.
+  }
+  welcomeListeners.forEach((listener) => listener());
 }
 
 export default function MapExplorer() {
   const [mode, setMode] = useState<MapMode>("CURRENT");
   const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [draftFilters, setDraftFilters] = useState(INITIAL_FILTERS);
   const [historyForm, setHistoryForm] = useState(INITIAL_HISTORY);
   const [listings, setListings] = useState<MapListing[]>([]);
   const [historyResult, setHistoryResult] = useState<HistoricalResponse | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedTrades, setSelectedTrades] = useState<Trade[]>([]);
+  // 학교 카드에서 고른 건물은 지금 조건·화면 목록에 없어도 상세를 보여준다.
+  const [pinnedBuilding, setPinnedBuilding] = useState<Building | null>(null);
+  const pinnedIdRef = useRef<string | null>(null);
+  const [schools, setSchools] = useState<SchoolPin[]>([]);
+  const [showSchools, setShowSchools] = useState(true);
+  const [regionPrice, setRegionPrice] = useState<RegionPrice | null>(null);
+  const [sort, setSort] = useState<SortId>("recent");
+  const [selectedSchool, setSelectedSchool] = useState<SchoolPin | null>(null);
+  const [buildingSchools, setBuildingSchools] = useState<Loadable<BuildingSchoolsResponse> & { id: string } | null>(null);
+  const [schoolBuildings, setSchoolBuildings] = useState<Loadable<SchoolBuildingsResponse> & { id: string } | null>(null);
+  const [focus, setFocus] = useState<{ lat: number; lng: number; key: number } | null>(null);
   const [viewport, setViewport] = useState<MapViewport | null>(null);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const [sheet, setSheet] = useState<SheetSize>("peek");
   const [detailOpen, setDetailOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [mapStyle, setMapStyle] = useState<MapStyleId>("NORMAL");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const isMobile = useSyncExternalStore(subscribeMobile, getMobileSnapshot, getMobileServerSnapshot);
+  const welcomeSeen = useSyncExternalStore(subscribeWelcome, getWelcomeSeen, getWelcomeSeenOnServer);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const filterCloseRef = useRef<HTMLButtonElement>(null);
 
   const candidates = useMemo(() => historyResult?.results ?? [], [historyResult]);
   const normalizedQuery = searchQuery.trim().toLocaleLowerCase("ko-KR");
@@ -221,10 +191,32 @@ export default function MapExplorer() {
   const visibleCandidates = useMemo(() => normalizedQuery
     ? candidates.filter((candidate) => `${candidate.building.name} ${candidate.building.address}`.toLocaleLowerCase("ko-KR").includes(normalizedQuery))
     : candidates, [candidates, normalizedQuery]);
-  const selectedListing = listings.find((listing) => listing.building.id === selectedId) ?? null;
+  const selectedListing = listings.find((listing) => listing.building.id === selectedId)
+    ?? (pinnedBuilding && pinnedBuilding.id === selectedId
+      ? { building: pinnedBuilding, latestTrade: null, previousTrade: null, observedTradeCount: 0, dataAsOf: "", sourceStatus: "NO_MATCHING_TRADE" }
+      : null);
   const selectedCandidate = candidates.find((candidate) => candidate.building.id === selectedId) ?? null;
-  const selectedBuilding = mode === "CURRENT" ? selectedListing?.building : selectedCandidate?.building;
   const realDataAsOf = listings.find((listing) => listing.dataAsOf)?.dataAsOf;
+
+  const sortedListings = useMemo(() => {
+    const items = [...visibleListings];
+    const price = (listing: MapListing) => listingPriceValue(listing, "latest");
+    const change = (listing: MapListing) => percentChange(price(listing) ?? 0, listingPriceValue(listing, "previous"));
+    if (sort === "priceAsc") items.sort((a, b) => (price(a) ?? Infinity) - (price(b) ?? Infinity));
+    else if (sort === "priceDesc") items.sort((a, b) => (price(b) ?? -1) - (price(a) ?? -1));
+    else if (sort === "change") items.sort((a, b) => Math.abs(change(b) ?? 0) - Math.abs(change(a) ?? 0));
+    else items.sort((a, b) => (b.latestTrade?.contractDate ?? "").localeCompare(a.latestTrade?.contractDate ?? ""));
+    return items;
+  }, [sort, visibleListings]);
+  const sortedCandidates = useMemo(() => {
+    const items = [...visibleCandidates];
+    if (sort === "priceDesc") items.sort((a, b) => b.historicalPriceRange.median - a.historicalPriceRange.median);
+    else if (sort === "change") items.sort((a, b) => (b.changeRatePercent ?? -Infinity) - (a.changeRatePercent ?? -Infinity));
+    else items.sort((a, b) => a.historicalPriceRange.median - b.historicalPriceRange.median);
+    return items;
+  }, [sort, visibleCandidates]);
+  const sortOptions = SORT_LABELS[mode];
+  const activeSort = sortOptions.some(([id]) => id === sort) ? sort : sortOptions[0][0];
 
   const markers = useMemo<MapMarkerItem[]>(() => {
     if (mode === "CURRENT") {
@@ -265,7 +257,7 @@ export default function MapExplorer() {
         if (controller.signal.aborted) return;
         setListings(data);
         setError(null);
-        setSelectedId((current) => data.some((item) => item.building.id === current) ? current : data[0]?.building.id ?? null);
+        setSelectedId((current) => current !== null && (current === pinnedIdRef.current || data.some((item) => item.building.id === current)) ? current : data[0]?.building.id ?? null);
       } catch (cause) {
         if (controller.signal.aborted) return;
         setError(cause instanceof Error ? `${cause.message} 조건을 확인하고 다시 시도해 주세요.` : "현재 지도 데이터를 불러오지 못했습니다. 다시 시도해 주세요.");
@@ -302,6 +294,48 @@ export default function MapExplorer() {
     return () => window.clearTimeout(timer);
   }, [filters, loadCurrent, mode, viewport]);
 
+  // 시도 시세: 지역이 바뀔 때만 다시 받는다. 실패하면 카드를 숨긴다.
+  useEffect(() => {
+    const controller = new AbortController();
+    getRegionPrice(filters.regionCode, controller.signal)
+      .then((data) => setRegionPrice(data.available ? data.price : null))
+      .catch(() => { if (!controller.signal.aborted) setRegionPrice(null); });
+    return () => controller.abort();
+  }, [filters.regionCode]);
+
+  // 초등학교 핀. 실패해도 지도 탐색은 그대로 둔다.
+  useEffect(() => {
+    if (!viewport || mode !== "CURRENT" || !showSchools) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      getSchools(viewport.bbox, controller.signal)
+        .then((data) => setSchools(data.schools))
+        .catch(() => { if (!controller.signal.aborted) setSchools([]); });
+    }, 280);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [mode, showSchools, viewport]);
+
+  // 고른 건물의 배정 초등학교
+  useEffect(() => {
+    if (!selectedId || mode !== "CURRENT") return;
+    const controller = new AbortController();
+    getBuildingSchools(selectedId, controller.signal)
+      .then((data) => setBuildingSchools({ id: selectedId, status: "ready", data }))
+      .catch(() => { if (!controller.signal.aborted) setBuildingSchools({ id: selectedId, status: "error" }); });
+    return () => controller.abort();
+  }, [mode, selectedId]);
+
+  // 고른 초등학교의 통학구역 안 건물
+  const selectedSchoolId = selectedSchool?.id ?? null;
+  useEffect(() => {
+    if (!selectedSchoolId) return;
+    const controller = new AbortController();
+    getSchoolBuildings(selectedSchoolId, controller.signal)
+      .then((data) => setSchoolBuildings({ id: selectedSchoolId, status: "ready", data }))
+      .catch(() => { if (!controller.signal.aborted) setSchoolBuildings({ id: selectedSchoolId, status: "error" }); });
+    return () => controller.abort();
+  }, [selectedSchoolId]);
+
   useEffect(() => {
     const query = new URLSearchParams({
       mode: mode.toLowerCase(),
@@ -324,16 +358,17 @@ export default function MapExplorer() {
   }, []);
 
   useEffect(() => {
-    if (filterOpen && isMobile) filterCloseRef.current?.focus();
-  }, [filterOpen, isMobile]);
-
-  function updateDraft<K extends keyof MapFilters>(key: K, value: MapFilters[K]) {
-    setDraftFilters((current) => ({ ...current, [key]: value }));
-  }
+    if (welcomeSeen) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") markWelcomeSeen();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [welcomeSeen]);
 
   function switchMode(nextMode: MapMode) {
     setMode(nextMode);
-    setFilterOpen(false);
+    setSelectedSchool(null);
     if (nextMode === "PAST") {
       const nextHistory = {
         ...historyForm,
@@ -348,28 +383,46 @@ export default function MapExplorer() {
     }
   }
 
-  function applyFilters(event: FormEvent) {
-    event.preventDefault();
-    if (draftFilters.priceMin > draftFilters.priceMax || draftFilters.areaMin > draftFilters.areaMax) {
-      setError("최솟값은 최댓값보다 작아야 합니다. 입력값을 확인해 주세요.");
-      return;
-    }
-    setFilters(draftFilters);
-    setHistoryForm((current) => ({ ...current, regionCode: draftFilters.regionCode, areaMin: draftFilters.areaMin, areaMax: draftFilters.areaMax }));
-    setFilterOpen(false);
-    if (mode === "CURRENT") loadCurrent(draftFilters, viewport?.bbox);
+  // 조건 칩에서 고른 값은 바로 적용한다. "지금" 모드의 재조회는 filters 를 지켜보는 effect 가 맡는다.
+  function changeFilters(next: MapFilters) {
+    setFilters(next);
+    const nextHistory = { ...historyForm, regionCode: next.regionCode, areaMin: next.areaMin, areaMax: next.areaMax };
+    setHistoryForm(nextHistory);
+    if (mode === "PAST") loadHistory(nextHistory);
   }
 
-  function submitHistory(event: FormEvent) {
-    event.preventDefault();
-    loadHistory(historyForm);
-    setFilterOpen(false);
+  function changeBudget(equityKrw: number, loanKrw: number) {
+    const nextHistory = { ...historyForm, equityKrw, loanKrw };
+    setHistoryForm(nextHistory);
+    loadHistory(nextHistory);
+  }
+
+  function commitHistoryMonth(value: string) {
+    const nextHistory = { ...historyForm, date: indexToMonth(Number(value)) };
+    setHistoryForm(nextHistory);
+    loadHistory(nextHistory);
   }
 
   function selectApartment(id: string) {
     setSelectedId(id);
+    setSelectedSchool(null);
     setDetailOpen(true);
-    if (isMobile) setFilterOpen(false);
+  }
+
+  function selectSchool(school: SchoolPin) {
+    setSelectedSchool(school);
+    setDetailOpen(true);
+    setFocus({ lat: school.lat, lng: school.lng, key: Date.now() });
+  }
+
+  // 학교 카드의 목록에서 고른 건물로 간다. 지금 조건에 안 맞아도 상세는 열어 둔다.
+  function selectZoneBuilding(building: Building) {
+    pinnedIdRef.current = building.id;
+    setPinnedBuilding(building);
+    setSelectedSchool(null);
+    setSelectedId(building.id);
+    setDetailOpen(true);
+    setFocus({ lat: building.latitude, lng: building.longitude, key: Date.now() });
   }
 
   function goToPast() {
@@ -379,172 +432,191 @@ export default function MapExplorer() {
     loadHistory(nextHistory);
   }
 
-  const currentChange = selectedListing
-    ? percentChange(listingPriceValue(selectedListing, "latest") ?? 0, listingPriceValue(selectedListing, "previous"))
-    : null;
+  function retry() {
+    if (mode === "CURRENT") loadCurrent(filters, viewport?.bbox);
+    else loadHistory(historyForm);
+  }
 
-  return <div className={`map-app ${mode === "PAST" ? "past-mode" : "current-mode"}`}>
+  const budgetKrw = historyForm.equityKrw + historyForm.loanKrw;
+  const hiddenCount = Math.max(0, markers.length - LIST_LIMIT);
+
+  return <div className={`map-app ${mode === "PAST" ? "past-mode" : "current-mode"} sheet-${sheet}`}>
     <a href="#map-workspace" className="skip-link">지도 탐색으로 건너뛰기</a>
-    <header className="map-header">
-      <div className="map-brand" aria-label="우리 살 집">
+    <header className="app-header">
+      <div className="brand">
         <BrandMark />
-        <span><strong>우리 살 집</strong><small>우리 가족, 어디서 살까?</small></span>
+        <strong className="wordmark">우리 <em>살</em> 집</strong>
       </div>
       <div className="mode-switch" role="group" aria-label="지도 시점">
         <button type="button" className={mode === "CURRENT" ? "active" : ""} aria-pressed={mode === "CURRENT"} onClick={() => switchMode("CURRENT")}><MapPin size={15} aria-hidden="true" />지금</button>
         <button type="button" className={mode === "PAST" ? "active" : ""} aria-pressed={mode === "PAST"} onClick={() => switchMode("PAST")}><History size={15} aria-hidden="true" />그때라면</button>
       </div>
-      <div className="header-context">
-        <span className="data-status"><i /> 국토교통부 실거래</span>
-        <button type="button" className="mobile-filter-button" onClick={() => setFilterOpen(true)} aria-label="찾는 조건 열기"><SlidersHorizontal size={16} aria-hidden="true" /><span>조건</span></button>
-      </div>
+      <nav className="header-links" aria-label="대출 도구">
+        <Link href="/loan"><Calculator size={16} aria-hidden="true" /><span>대출 계산기</span></Link>
+        <Link href="/loan/guide"><BookOpen size={16} aria-hidden="true" /><span>가이드</span></Link>
+      </nav>
+      <span className="data-status"><i aria-hidden="true" />국토교통부 실거래가</span>
     </header>
 
     <main className="map-workspace" id="map-workspace">
-      <aside className={`filter-panel ${filterOpen ? "open" : "peek"}`} aria-label="찾는 조건과 단지 목록">
-        <button type="button" className="sheet-grabber" onClick={() => setFilterOpen((open) => !open)} aria-label={filterOpen ? "목록 접기" : "조건과 목록 펼치기"}><i aria-hidden="true" /></button>
-        <div className="mobile-sheet-heading"><strong>찾는 조건</strong><button ref={filterCloseRef} type="button" onClick={() => setFilterOpen(false)} aria-label="닫기"><X size={20} aria-hidden="true" /></button></div>
-        <div className="panel-intro">
-          <span>{mode === "PAST" ? "그때라면" : "지금 우리 동네"}</span>
-          <h1>{mode === "PAST" ? "그때 이 돈이면, 어디에 살 수 있었을까?" : "노원구, 지금은 얼마에 살 수 있을까?"}</h1>
-          <p>{mode === "PAST" ? "그 시절 실제로 거래된 집과 요즘 비슷한 집의 가격을 나란히 보여드려요." : "최근 실제로 거래된 가격을 지도에서 편하게 둘러보세요."}</p>
+      <aside className="list-panel" aria-label="단지 목록">
+        <button type="button" className="sheet-grabber" onClick={() => setSheet((current) => NEXT_SHEET[current])} aria-label={sheet === "full" ? "목록 접기" : "목록 더 펼치기"}><i aria-hidden="true" /></button>
+        <div className="list-head">
+          <h1>{mode === "PAST"
+            ? <>{monthLabel(historyForm.date)}, <em>{compactMoney.format(budgetKrw)}</em>으로 살 수 있던 집</>
+            : <>노원구, 지금 얼마에 살 수 있을까?</>}</h1>
+          <p aria-live="polite">{mode === "PAST"
+            ? <>그때 예산 안에서 실제로 거래된 단지 <b>{fullMoney.format(markers.length)}</b>곳</>
+            : <>지도 안에서 최근 거래된 단지 <b>{fullMoney.format(markers.length)}</b>곳</>}</p>
+          <label className="sort-select">
+            <span className="sr-only">정렬</span>
+            <select value={activeSort} onChange={(event) => setSort(event.target.value as SortId)}>
+              {sortOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+            <ChevronDown size={14} aria-hidden="true" />
+          </label>
+          {isPending ? <i className="list-progress" aria-hidden="true" /> : null}
         </div>
 
-        <form onSubmit={applyFilters} className="filter-form">
-          <FilterFields draft={draftFilters} onChange={updateDraft} mode={mode} />
-          <button className="primary-action" type="submit" disabled={isPending}>{isPending ? <LoaderCircle className="spin" size={17} aria-hidden="true" /> : <Filter size={17} aria-hidden="true" />}이 조건으로 보기</button>
-        </form>
-
-        {mode === "PAST" ? <form className="history-form" onSubmit={submitHistory}>
-          <div className="history-form-title"><CalendarClock size={17} aria-hidden="true" /><div><strong>언제, 얼마로 찾아볼까요?</strong><small>그때 거래된 기록이에요. 실제 매물이나 대출 가능 여부와는 다를 수 있어요.</small></div></div>
-          <label className="field-group"><span>언제</span><input name="historyMonth" type="month" min="2018-01" max="2026-11" value={historyForm.date} onChange={(event) => setHistoryForm((current) => ({ ...current, date: event.target.value }))} /></label>
-          <label className="field-group"><span>가진 돈</span><div className="input-with-unit"><input name="equity" type="number" min="0" step="10000000" inputMode="numeric" autoComplete="off" value={historyForm.equityKrw} onChange={(event) => setHistoryForm((current) => ({ ...current, equityKrw: Number(event.target.value) }))} /><b>원</b></div><small>{compactMoney.format(historyForm.equityKrw)}원</small></label>
-          <label className="field-group"><span>대출 (가정)</span><div className="input-with-unit"><input name="loan" type="number" min="0" step="10000000" inputMode="numeric" autoComplete="off" value={historyForm.loanKrw} onChange={(event) => setHistoryForm((current) => ({ ...current, loanKrw: Number(event.target.value) }))} /><b>원</b></div><small>합쳐서 {compactMoney.format(historyForm.equityKrw + historyForm.loanKrw)}원</small></label>
-          <button className="history-search-button" type="submit" disabled={isPending}><Search size={16} aria-hidden="true" />그때 살 수 있던 집 찾기</button>
-        </form> : null}
-
-        <div className="result-summary" aria-live="polite">
-          <div><span>{mode === "PAST" ? "예산 안에 들어온 단지" : "지도 안의 단지"}</span><strong>{markers.length}</strong></div>
-          <span>{viewport ? `확대 ${viewport.zoom.toFixed(1)}` : "지도 준비 중"}</span>
-        </div>
         <div className="result-list">
-          {markers.length === 0 && !isPending ? <div className="empty-state"><Search size={24} aria-hidden="true" /><strong>조건에 맞는 집이 아직 없어요</strong><p>가격이나 면적 범위를 조금 넓히거나, 지도를 옮겨 보세요.</p></div> : null}
-          {mode === "CURRENT" ? visibleListings.map((listing) => {
+          {markers.length === 0 && isPending ? Array.from({ length: 6 }, (_, index) => <div className="skeleton-row" key={index} aria-hidden="true"><span><i /><i /></span><i /></div>) : null}
+          {markers.length === 0 && !isPending ? <div className="empty-state">
+            <strong>조건에 맞는 집이 아직 없어요</strong>
+            <p>{mode === "PAST" ? "가진 돈이나 집 크기를 조금 넓히거나, 다른 때로 옮겨 보세요." : "가격이나 집 크기를 조금 넓히거나, 지도를 옮겨 보세요."}</p>
+          </div> : null}
+
+          {mode === "CURRENT" ? sortedListings.slice(0, LIST_LIMIT).map((listing) => {
             const change = percentChange(listingPriceValue(listing, "latest") ?? 0, listingPriceValue(listing, "previous"));
+            const typeLabel = listing.building.propertyType && listing.building.propertyType !== "APT" ? ` · ${PROPERTY_TYPE_LABEL[listing.building.propertyType]}` : "";
             return <button type="button" className={`result-item ${selectedId === listing.building.id ? "selected" : ""}`} key={listing.building.id} onClick={() => selectApartment(listing.building.id)}>
-              <span className="result-item-icon"><Building2 size={16} aria-hidden="true" /></span>
-              <span className="result-item-main"><strong>{listing.building.name}{listing.building.propertyType && listing.building.propertyType !== "APT" ? ` · ${PROPERTY_TYPE_LABEL[listing.building.propertyType]}` : ""}</strong>{listing.latestTrade ? <><small>{listing.latestTrade.areaM2} ㎡ · {listing.latestTrade.floor}층 · {listing.latestTrade.contractDate}</small><b>{tradePrice(listing.latestTrade)}</b></> : <><small>{listing.building.address}</small><b className="trade-unavailable">최근 거래 없음</b></>}</span>
-              {change !== null ? <span className={`mini-change ${change >= 0 ? "up" : "down"}`}>{change >= 0 ? "+" : ""}{change.toFixed(1)}%</span> : <Equal size={14} aria-label="비교 거래 없음" />}
+              <span className="result-main">
+                <strong>{listing.building.name}{typeLabel}</strong>
+                <small>{listing.latestTrade ? `${listing.latestTrade.areaM2}㎡ · ${floorLabel(listing.latestTrade.floor)} · ${shortDate(listing.latestTrade.contractDate)}` : listing.building.address}</small>
+              </span>
+              <span className="result-side">
+                {listing.latestTrade ? <b>{tradePrice(listing.latestTrade)}</b> : <b className="muted">거래 없음</b>}
+                {change !== null ? <em className={`change-chip ${changeTone(change)}`}>{changeLabel(change)}</em> : null}
+              </span>
             </button>;
-          }) : visibleCandidates.map((candidate) => <button type="button" className={`result-item historical ${selectedId === candidate.building.id ? "selected" : ""}`} key={candidate.building.id} onClick={() => selectApartment(candidate.building.id)}>
-            <span className="result-item-icon"><Clock3 size={16} aria-hidden="true" /></span>
-            <span className="result-item-main"><strong>{candidate.building.name}</strong><small>{candidate.matchedAreaMin} ㎡ · 관측 {candidate.observedTradeCount}건</small><b>{compactMoney.format(candidate.historicalPriceRange.median)}원</b></span>
-            <span className={`mini-change ${(candidate.changeRatePercent ?? 0) >= 0 ? "up" : "down"}`}>{candidate.changeRatePercent === null ? "비교 불가" : `${candidate.changeRatePercent >= 0 ? "+" : ""}${candidate.changeRatePercent}%`}</span>
+          }) : sortedCandidates.slice(0, LIST_LIMIT).map((candidate) => <button type="button" className={`result-item ${selectedId === candidate.building.id ? "selected" : ""}`} key={candidate.building.id} onClick={() => selectApartment(candidate.building.id)}>
+            <span className="result-main">
+              <strong>{candidate.building.name}</strong>
+              <small>{candidate.matchedAreaMin}㎡ · 그때 거래 {candidate.observedTradeCount}건</small>
+            </span>
+            <span className="result-side">
+              <b>{koreanMoney(candidate.historicalPriceRange.median)}</b>
+              {candidate.changeRatePercent !== null
+                ? <em className={`change-chip ${changeTone(candidate.changeRatePercent)}`}>요즘 {changeLabel(candidate.changeRatePercent)}</em>
+                : <em className="change-chip flat">비교 불가</em>}
+            </span>
           </button>)}
+
+          {hiddenCount > 0 ? <p className="list-more">목록에는 {LIST_LIMIT}곳까지만 보여드려요. 지도를 확대하면 나머지 {fullMoney.format(hiddenCount)}곳도 볼 수 있어요.</p> : null}
         </div>
       </aside>
 
-      {filterOpen ? <button type="button" className="drawer-backdrop" aria-label="필터 닫기" onClick={() => setFilterOpen(false)} /> : null}
-
       <section className="map-stage" aria-label="부동산 지도">
-        <RealEstateMap markers={markers} mode={mode} mapStyle={mapStyle} selectedId={selectedId} onSelect={selectApartment} onViewportChange={setViewport} />
-        <div className="map-floating-search"><Search size={17} aria-hidden="true" /><input ref={searchInputRef} type="search" name="apartmentSearch" placeholder="아파트 이름이나 동네 검색…" aria-label="아파트 이름이나 동네 검색" autoComplete="off" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} /><kbd>⌘ K</kbd></div>
-        <div className="map-style-control" role="group" aria-label="지도 스타일">
-          <span className="map-style-control-label"><Palette size={13} aria-hidden="true" /> 지도</span>
-          {MAP_STYLE_CHOICES.map((style) => <button
-            type="button"
-            key={style.id}
-            className={mapStyle === style.id ? "active" : ""}
-            aria-pressed={mapStyle === style.id}
-            title={style.description}
-            onClick={() => setMapStyle(style.id)}
-          ><i className={`style-swatch ${style.id.toLowerCase()}`} aria-hidden="true" />{style.label}</button>)}
+        <RealEstateMap
+          markers={markers}
+          mode={mode}
+          mapStyle={mapStyle}
+          selectedId={selectedSchool ? null : selectedId}
+          onSelect={selectApartment}
+          onViewportChange={setViewport}
+          schools={mode === "CURRENT" && showSchools ? schools : []}
+          selectedSchoolId={selectedSchoolId}
+          onSelectSchool={selectSchool}
+          focus={focus}
+        />
+
+        <div className="map-top">
+          <div className="map-search">
+            <Search size={18} aria-hidden="true" />
+            <input ref={searchInputRef} type="search" name="apartmentSearch" placeholder="아파트 이름이나 동네로 찾기" aria-label="아파트 이름이나 동네로 찾기" autoComplete="off" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
+            {searchQuery ? <button type="button" onClick={() => setSearchQuery("")} aria-label="검색어 지우기"><X size={16} aria-hidden="true" /></button> : null}
+          </div>
+          <FilterBar
+            mode={mode}
+            filters={filters}
+            onFiltersChange={changeFilters}
+            equityKrw={historyForm.equityKrw}
+            loanKrw={historyForm.loanKrw}
+            onBudgetChange={changeBudget}
+            mapStyle={mapStyle}
+            onMapStyleChange={setMapStyle}
+            schoolsVisible={showSchools}
+            onSchoolsToggle={() => { if (showSchools) setSelectedSchool(null); setShowSchools(!showSchools); }}
+          />
+          {error ? <div className="map-error" role="alert"><CircleAlert size={17} aria-hidden="true" /><span>{error}</span><button type="button" onClick={retry}>다시 시도</button></div> : null}
         </div>
-        <div className="map-legend-card">
-          <span><i className={mode === "PAST" ? "past" : "current"} />{mode === "PAST" ? "예산 안의 그때 거래" : `${TRANSACTION_LABELS[filters.transactionType]} 최신 거래`}</span>
-          {mode === "PAST" ? <span><i className="low" />거래 기록 적음</span> : null}
+
+        {mode === "CURRENT" && regionPrice ? <RegionPriceCard price={regionPrice} /> : null}
+
+        <div className="map-legend">
+          <span><i aria-hidden="true" />{mode === "PAST" ? "그때 예산 안에서 거래된 집" : `${TRANSACTION_LABELS[filters.transactionType]} 최근 거래가`}</span>
+          {mode === "PAST" ? <span><i className="low" aria-hidden="true" />거래 기록 적음</span> : null}
         </div>
-        <div className="map-count-pill"><Layers3 size={14} aria-hidden="true" /> {markers.length}개 단지 표시</div>
 
         {mode === "PAST" ? <div className="time-dock">
-          <div className="time-dock-heading"><span><History size={16} aria-hidden="true" /> 그때라면</span><strong>{historyForm.date.replace("-", ".")}</strong></div>
+          <div className="time-dock-head"><span>언제로 가볼까요?</span><strong>{monthLabel(historyForm.date)}</strong></div>
           <input
             type="range"
-            min={monthToIndex("2018-01")}
-            max={monthToIndex("2026-11")}
+            min={monthToIndex(HISTORY_FIRST_MONTH)}
+            max={monthToIndex(HISTORY_LAST_MONTH)}
             value={monthToIndex(historyForm.date)}
             aria-label="과거 기준 월"
+            aria-valuetext={monthLabel(historyForm.date)}
             onChange={(event) => setHistoryForm((current) => ({ ...current, date: indexToMonth(Number(event.target.value)) }))}
-            onPointerUp={(event) => {
-              const next = { ...historyForm, date: indexToMonth(Number(event.currentTarget.value)) };
-              setHistoryForm(next);
-              loadHistory(next);
-            }}
-            onKeyUp={(event) => {
-              const next = { ...historyForm, date: indexToMonth(Number(event.currentTarget.value)) };
-              setHistoryForm(next);
-              loadHistory(next);
-            }}
+            onPointerUp={(event) => commitHistoryMonth(event.currentTarget.value)}
+            onKeyUp={(event) => commitHistoryMonth(event.currentTarget.value)}
           />
-          <div className="time-labels"><span>2018</span><span>2021</span><span>2024</span><span>현재</span></div>
+          <div className="time-labels" aria-hidden="true"><span>2018</span><span>2021</span><span>2024</span><span>지금</span></div>
         </div> : null}
-        {error ? <div className="map-error" role="alert"><CircleAlert size={17} aria-hidden="true" /><span>{error}</span><button type="button" onClick={() => mode === "CURRENT" ? loadCurrent(filters, viewport?.bbox) : loadHistory(historyForm)}>다시 시도</button></div> : null}
       </section>
 
-      {(!isMobile || detailOpen) ? <aside className={`detail-panel ${detailOpen ? "mobile-open" : ""} ${selectedBuilding ? "" : "is-empty"}`} aria-label="선택 단지 상세 정보">
-        <div className="detail-mobile-grabber" />
-        <button type="button" className="detail-close" onClick={() => setDetailOpen(false)} aria-label="상세 패널 닫기"><X size={19} aria-hidden="true" /></button>
-        {!selectedBuilding ? <div className="detail-placeholder"><span><MapPin size={22} aria-hidden="true" /></span><h2>마음에 드는 단지를 눌러보세요</h2><p>지도 위 가격표를 누르면 최근 거래와 가격 흐름을 보여드려요.</p></div> : <>
-          <div className="detail-hero">
-            <div className="detail-tags">{selectedBuilding.propertyType ? <span>{PROPERTY_TYPE_LABEL[selectedBuilding.propertyType]}</span> : null}<span>{mode === "PAST" ? `${historyForm.date.replace("-", ".")} 관측` : "최신 관측"}</span><span className="source-tag"><ShieldCheck size={11} aria-hidden="true" /> 국토교통부 실거래</span></div>
-            <h2>{selectedBuilding.name}</h2>
-            <p><MapPin size={13} aria-hidden="true" /> {selectedBuilding.address}</p>
-            <div className="building-facts"><span><b>{selectedBuilding.households > 0 ? fullMoney.format(selectedBuilding.households) : "-"}</b>세대</span><span><b>{selectedBuilding.builtYear > 0 ? selectedBuilding.builtYear : "-"}</b>년 준공</span><span><b>{selectedBuilding.builtYear > 0 ? 2026 - selectedBuilding.builtYear : "-"}</b>년차</span></div>
-          </div>
-
-          {mode === "CURRENT" && selectedListing?.latestTrade ? <>
-            <div className="price-spotlight">
-              <span>최근 {TRANSACTION_LABELS[selectedListing.latestTrade.transactionType]} 실거래</span>
-              <strong>{tradePrice(selectedListing.latestTrade)}</strong>
-              <small>{selectedListing.latestTrade.areaM2} ㎡ · {selectedListing.latestTrade.floor}층 · {dateFormatter.format(new Date(`${selectedListing.latestTrade.contractDate}T00:00:00+09:00`))}</small>
-              {currentChange !== null ? <div className={`spotlight-change ${currentChange >= 0 ? "up" : "down"}`}>{currentChange >= 0 ? <TrendingUp size={15} aria-hidden="true" /> : <TrendingDown size={15} aria-hidden="true" />} 직전 관측 대비 {currentChange >= 0 ? "+" : ""}{currentChange.toFixed(1)}%</div> : null}
-            </div>
-            <button type="button" className="time-travel-cta" onClick={goToPast}><span><History size={19} aria-hidden="true" /><span><strong>2021년이었다면?</strong><small>그때 이 동네에서 살 수 있었던 집 보기</small></span></span><ArrowLeftRight size={18} aria-hidden="true" /></button>
-          </> : mode === "CURRENT" && selectedListing ? <div className="price-spotlight unavailable">
-            <span>최근 실거래</span>
-            <strong>거래 관측 없음</strong>
-            <small>선택한 가격·면적 조건에서 비교할 거래가 없습니다.</small>
-          </div> : null}
-
-          {mode === "PAST" && selectedCandidate ? <div className="past-comparison-card">
-            <div className="past-comparison-heading"><span><Sparkles size={14} aria-hidden="true" /> 그때 예산 안에서 거래됨</span><small>{selectedCandidate.confidence === "HIGH" ? "거래 기록 충분" : "거래 기록 적음"}</small></div>
-            <div className="price-bridge">
-              <div><span>{historyForm.date.replace("-", ".")}</span><strong>{compactMoney.format(selectedCandidate.historicalPriceRange.median)}원</strong><small>그때 거래 가운데값</small></div>
-              <ArrowLeftRight size={19} aria-hidden="true" />
-              <div><span>최근</span><strong>{selectedCandidate.currentComparablePriceRange ? `${compactMoney.format(selectedCandidate.currentComparablePriceRange.median)}원` : "데이터 부족"}</strong><small>비슷한 평수 가운데값</small></div>
-            </div>
-            {selectedCandidate.changeRatePercent !== null ? <div className={`comparison-result ${selectedCandidate.changeRatePercent >= 0 ? "up" : "down"}`}><strong>{selectedCandidate.changeRatePercent >= 0 ? "+" : ""}{selectedCandidate.changeRatePercent}%</strong><span>그때보다 요즘 거래가격 변화</span></div> : <div className="comparison-unavailable">요즘 비슷한 평수 거래가 없어서 변화율은 계산하지 않았어요.</div>}
-          </div> : null}
-
-          <section className="detail-section">
-            <div className="detail-section-heading"><div><h3>가격 흐름</h3><span>실제 신고된 거래</span></div></div>
-            <MapPriceChart trades={selectedTrades} mode={mode} selectedMonth={historyForm.date} />
-          </section>
-
-          <section className="detail-section recent-trades">
-            <div className="detail-section-heading"><div><h3>최근 거래</h3><span>{selectedTrades.length}건</span></div></div>
-            <div className="trade-table" role="table" aria-label="최근 실거래 내역">
-              {selectedTrades.slice().sort((a, b) => b.contractDate.localeCompare(a.contractDate)).slice(0, 5).map((trade) => <div className="trade-row" role="row" key={trade.id}>
-                <span><b>{shortDateFormatter.format(new Date(`${trade.contractDate}T00:00:00+09:00`))}</b><small>{trade.areaM2} ㎡ · {trade.floor}층</small></span><strong>{tradePrice(trade)}</strong>
-              </div>)}
-              {selectedTrades.length === 0 ? <div className="trade-empty">이 조건으로는 거래 기록이 없어요.</div> : null}
-            </div>
-          </section>
-
-          {mode === "PAST" ? <div className="data-caution"><CircleAlert size={16} aria-hidden="true" /><p><strong>알아두세요</strong>그때 예산 안에서 거래가 신고됐다는 뜻이에요. 당시 실제로 매물이 있었는지, 대출이 됐을지는 보장하지 않아요.</p></div> : null}
-          <div className="data-footnote"><ShieldCheck size={14} aria-hidden="true" /><span>{`기준일 ${realDataAsOf ?? ""} · 출처: 국토교통부 실거래가 공개시스템(공공데이터포털) · 위치: 브이월드 지오코더 · 매매만 제공`}<br />거래가 없으면 가격을 짐작해서 채우지 않고 “기록 부족”으로 보여드려요.</span></div>
-        </>}
-      </aside> : null}
+      {(!isMobile || detailOpen) && selectedSchool ? <SchoolPanel
+        key={selectedSchool.id}
+        school={selectedSchool}
+        state={schoolBuildings?.id === selectedSchool.id ? schoolBuildings : { status: "loading" }}
+        mobileOpen={detailOpen}
+        onClose={() => { setSelectedSchool(null); setDetailOpen(false); }}
+        onSelectBuilding={selectZoneBuilding}
+      /> : null}
+      {(!isMobile || detailOpen) && !selectedSchool ? <DetailPanel
+        mode={mode}
+        listing={selectedListing}
+        candidate={selectedCandidate}
+        trades={selectedTrades}
+        historyMonth={historyForm.date}
+        dataAsOf={realDataAsOf}
+        mobileOpen={detailOpen}
+        onClose={() => setDetailOpen(false)}
+        onGoToPast={goToPast}
+        schools={mode === "CURRENT" && selectedId ? (buildingSchools?.id === selectedId ? buildingSchools : { status: "loading" }) : null}
+        onSelectSchool={selectSchool}
+      /> : null}
     </main>
+
+    {!welcomeSeen ? <div className="welcome-scrim">
+      <div className="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+        <button type="button" className="welcome-close" onClick={markWelcomeSeen} aria-label="닫기"><X size={19} aria-hidden="true" /></button>
+        <BrandMark className="welcome-mark" />
+        <h2 id="welcome-title">우리 가족, 어디서 살까?</h2>
+        <p>실제로 거래된 가격으로 우리 동네 집값을 살펴봐요. 가입 없이 바로 볼 수 있어요.</p>
+        <div className="welcome-choices">
+          <button type="button" onClick={markWelcomeSeen}>
+            <MapPin size={20} aria-hidden="true" />
+            <span><strong>지금 집값 보기</strong><small>요즘 실제로 거래된 가격을 지도에서</small></span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+          <button type="button" className="past" onClick={() => { markWelcomeSeen(); switchMode("PAST"); }}>
+            <History size={20} aria-hidden="true" />
+            <span><strong>그때 이 돈이면?</strong><small>몇 해 전 그 돈으로 살 수 있었던 집</small></span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <small className="welcome-note">국토교통부 실거래가 기준이에요. 실제 매물이나 대출 가능 여부와는 다를 수 있어요.</small>
+      </div>
+    </div> : null}
   </div>;
 }

@@ -92,3 +92,12 @@ export type UsageReport = {
   };
   days:DailyUsage[];
 };
+// 초등학교와 통학구역. 점수·순위 같은 평가 값은 없다. 통학구역은 공개 학구도 기준이라 실제 배정과 다를 수 있다.
+export type SchoolPin = { id:string; name:string; level:"ELEMENTARY"|"MIDDLE"|"HIGH"; foundingType:string|null; address:string|null; lat:number; lng:number };
+export type SchoolsResponse = { schools:SchoolPin[]; zoomInRequired:boolean; limited:boolean; dataAsOf:string|null; source:string };
+export type AssignedSchool = { school:SchoolPin; zoneName:string; sharedZone:boolean; distanceMeters:number };
+export type BuildingSchoolsResponse = { buildingId:string; zoneFound:boolean; nearBoundary:boolean; schools:AssignedSchool[]; dataAsOf:string|null; source:string };
+export type ZoneBuilding = { building:Building; sharedZone:boolean };
+export type SchoolBuildingsResponse = { school:SchoolPin; zoneFound:boolean; buildings:ZoneBuilding[]; dataAsOf:string|null; source:string };
+export type RegionPrice = { region:string; label:string; month:string; medianKrw:number|null; meanKrw:number|null; previousMonth:string|null; previousMedianKrw:number|null; previousMeanKrw:number|null; source:string; sourceUrl:string; note:string };
+export type RegionPriceResponse = { available:boolean; price:RegionPrice|null; message:string|null };

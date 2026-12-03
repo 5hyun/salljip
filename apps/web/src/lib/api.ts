@@ -1,4 +1,5 @@
-import type { AssetComparison, Candidate, Explanation, HistoricalResponse, MapFilters, MapListing, MarketIndicator, SearchForm, SimulationResponse, SyncAttempt, Trade, TransactionType, UsageReport } from "./types";
+import type { CollectOutcome, EstimateRequest, EstimateResponse, GuideRules, LoanAdminOverview, AdminRuleDetail, AdminRuleRow, LoanPreview } from "./loan";
+import type { AssetComparison, BuildingSchoolsResponse, Candidate, Explanation, HistoricalResponse, MapFilters, MapListing, MarketIndicator, RegionPriceResponse, SchoolBuildingsResponse, SchoolsResponse, SearchForm, SimulationResponse, SyncAttempt, Trade, TransactionType, UsageReport } from "./types";
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:18080";
 async function post<T>(path:string,body:unknown):Promise<T>{const response=await fetch(`${API_BASE}${path}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await response.json().catch(()=>null);if(!response.ok)throw new Error(data?.message??`API 오류 (${response.status})`);return data as T;}
 async function get<T>(path:string,signal?:AbortSignal):Promise<T>{const response=await fetch(`${API_BASE}${path}`,{signal});const data=await response.json().catch(()=>null);if(!response.ok)throw new Error(data?.message??`API 오류 (${response.status})`);return data as T;}
@@ -8,6 +9,10 @@ export function compareAssets(initialKrw:number,months=60){return post<AssetComp
 export function getMarketIndicators(region:string){return get<MarketIndicator[]>(`/api/v1/market-indicators?region=${encodeURIComponent(region)}`);}
 export function explainComparison(candidate:Candidate,simulation:SimulationResponse){return post<Explanation>("/api/v1/explanations",{buildingName:candidate.building.name,historicalPriceKrw:candidate.historicalPriceRange.median,currentPriceKrw:candidate.currentComparablePriceRange?.median??candidate.historicalPriceRange.median,homeNetWorthKrw:simulation.homeNetWorthKrw,alternativeNetWorthKrw:simulation.rentAndInvestNetWorthKrw,totalInterestKrw:simulation.totalInterestKrw,observedTradeCount:candidate.observedTradeCount,confidence:candidate.confidence,calculationVersion:simulation.engineVersion});}
 export function getMapListings(filters:MapFilters,bbox?:string,signal?:AbortSignal){const query=new URLSearchParams({regionCode:filters.regionCode,transactionType:filters.transactionType,priceMin:String(filters.priceMin),priceMax:String(filters.priceMax),areaMin:String(filters.areaMin),areaMax:String(filters.areaMax)});if(bbox)query.set("bbox",bbox);return get<MapListing[]>(`/api/v1/map/apartments?${query}`,signal);}
+export function getSchools(bbox:string,signal?:AbortSignal){return get<SchoolsResponse>(`/api/v1/schools?${new URLSearchParams({bbox})}`,signal);}
+export function getBuildingSchools(buildingId:string,signal?:AbortSignal){return get<BuildingSchoolsResponse>(`/api/v1/buildings/${encodeURIComponent(buildingId)}/schools`,signal);}
+export function getSchoolBuildings(schoolId:string,signal?:AbortSignal){return get<SchoolBuildingsResponse>(`/api/v1/schools/${encodeURIComponent(schoolId)}/buildings`,signal);}
+export function getRegionPrice(regionCode:string,signal?:AbortSignal){return get<RegionPriceResponse>(`/api/v1/region-prices?regionCode=${encodeURIComponent(regionCode)}`,signal);}
 export function getTrades(buildingId:string,transactionType:TransactionType){const query=new URLSearchParams({buildingId,transactionType});return get<Trade[]>(`/api/v1/trades?${query}`);}
 // 네이버 지도는 브라우저가 직접 불러오므로, 로드될 때 백엔드에 알려 사용량에 남긴다. 실패해도 지도와 무관하다.
 export function reportMapLoad(){fetch(`${API_BASE}/api/usage/map-load`,{method:"POST",keepalive:true}).catch(()=>{});}
@@ -15,3 +20,16 @@ export class AdminAuthError extends Error {}
 async function admin<T>(path:string,token:string,method="GET"):Promise<T>{const response=await fetch(`${API_BASE}${path}`,{method,headers:{"X-Admin-Token":token}});const data=await response.json().catch(()=>null);if(response.status===401)throw new AdminAuthError(data?.message??"관리자 토큰이 올바르지 않습니다.");if(!response.ok)throw new Error(data?.message??`API 오류 (${response.status})`);return data as T;}
 export function getUsageReport(token:string,days=30){return admin<UsageReport>(`/api/admin/usage?days=${days}`,token);}
 export function syncUsageNow(token:string){return admin<SyncAttempt>("/api/admin/usage/sync",token,"POST");}
+// 대출 가이드·계산기
+export function estimateLoan(request:EstimateRequest){return post<EstimateResponse>("/api/v1/loans/estimate",request);}
+export function getLoanRules(){return get<GuideRules>("/api/v1/loans/rules");}
+async function adminJson<T>(path:string,token:string,method="GET",body?:unknown):Promise<T>{const response=await fetch(`${API_BASE}${path}`,{method,headers:{"X-Admin-Token":token,...(body===undefined?{}:{"Content-Type":"application/json"})},body:body===undefined?undefined:JSON.stringify(body)});const data=await response.json().catch(()=>null);if(response.status===401)throw new AdminAuthError(data?.message??"관리자 토큰이 올바르지 않습니다.");if(!response.ok)throw new Error(data?.message??`API 오류 (${response.status})`);return data as T;}
+export function getLoanAdmin(token:string){return adminJson<LoanAdminOverview>("/api/admin/loan",token);}
+export function getLoanAdminRules(token:string,status:string,product?:string){const query=new URLSearchParams({status});if(product)query.set("product",product);return adminJson<AdminRuleRow[]>(`/api/admin/loan/rules?${query}`,token);}
+export function getLoanAdminRule(token:string,id:string){return adminJson<AdminRuleDetail>(`/api/admin/loan/rules/${id}`,token);}
+export function approveLoanRules(token:string,ids:string[],reviewer:string,note:string){return adminJson<{rulesetVersionId:string;approved:number}>("/api/admin/loan/rules/approve-batch",token,"POST",{ids,reviewer,note});}
+export function rejectLoanRule(token:string,id:string,reviewer:string,note:string){return adminJson<{ok:boolean}>(`/api/admin/loan/rules/${id}/reject`,token,"POST",{reviewer,note});}
+export function retireLoanRule(token:string,id:string,reviewer:string,note:string){return adminJson<{rulesetVersionId:string}>(`/api/admin/loan/rules/${id}/retire`,token,"POST",{reviewer,note});}
+export function previewLoanRules(token:string,draftIds:string[]){return adminJson<LoanPreview>("/api/admin/loan/preview",token,"POST",{draftIds});}
+export function collectLoanSource(token:string,id:string){return adminJson<CollectOutcome>(`/api/admin/loan/sources/${id}/collect`,token,"POST");}
+export function resolveLoanAlert(token:string,id:number){return adminJson<{ok:boolean}>(`/api/admin/loan/alerts/${id}/resolve`,token,"POST");}

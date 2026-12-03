@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { reportMapLoad } from "@/lib/api";
-import type { MapMarkerItem, MapMode, MapStyleId, MapViewport } from "@/lib/types";
+import type { MapMarkerItem, MapMode, MapStyleId, MapViewport, SchoolPin } from "@/lib/types";
 
 const NAVER_MAP_SCRIPT_ID = "naver-map-sdk";
 const NAVER_MAP_CLIENT_ID = process.env.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID;
@@ -10,6 +10,8 @@ const INITIAL_ZOOM = 16;
 // 첫 화면은 상계주공12단지 일대를 중심으로 연다.
 const INITIAL_CENTER = { lat: 37.666374, lng: 127.061741 };
 const CLUSTER_ZOOM = 11.5;
+// 초등학교 핀은 동네가 보일 만큼 확대했을 때만 그린다.
+const SCHOOL_ZOOM = 14;
 // "none" 이면 네이버 SDK를 아예 불러오지 않는다(개발·테스트에서 Dynamic Map 이용량 절약).
 const MAP_PROVIDER = process.env.NEXT_PUBLIC_MAP_PROVIDER === "none" ? "none" : "naver";
 const AUTOMATED_AGENT = /bot|crawler|spider|crawling|headless|lighthouse/i;
@@ -34,6 +36,11 @@ type RealEstateMapProps = {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onViewportChange: (viewport: MapViewport) => void;
+  schools: SchoolPin[];
+  selectedSchoolId: string | null;
+  onSelectSchool: (school: SchoolPin) => void;
+  /** 바뀔 때마다 지도를 이 위치로 옮긴다. key 는 같은 곳을 다시 눌러도 옮기기 위한 값이다. */
+  focus: { lat: number; lng: number; key: number } | null;
 };
 
 const compactMoney = new Intl.NumberFormat("ko-KR", {
@@ -106,10 +113,16 @@ export default function RealEstateMap({
   selectedId,
   onSelect,
   onViewportChange,
+  schools,
+  selectedSchoolId,
+  onSelectSchool,
+  focus,
 }: RealEstateMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<naver.maps.Map | null>(null);
   const mapMarkersRef = useRef<naver.maps.Marker[]>([]);
+  const schoolMarkersRef = useRef<naver.maps.Marker[]>([]);
+  const onSelectSchoolRef = useRef(onSelectSchool);
   const initialMapStyleRef = useRef(mapStyle);
   const onSelectRef = useRef(onSelect);
   const onViewportChangeRef = useRef(onViewportChange);
@@ -120,7 +133,8 @@ export default function RealEstateMap({
   useEffect(() => {
     onSelectRef.current = onSelect;
     onViewportChangeRef.current = onViewportChange;
-  }, [onSelect, onViewportChange]);
+    onSelectSchoolRef.current = onSelectSchool;
+  }, [onSelect, onSelectSchool, onViewportChange]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -184,6 +198,8 @@ export default function RealEstateMap({
       if (idleListener) naver.maps.Event.removeListener(idleListener);
       clearMarkers(mapMarkersRef.current);
       mapMarkersRef.current = [];
+      clearMarkers(schoolMarkersRef.current);
+      schoolMarkersRef.current = [];
       mapRef.current?.destroy();
       mapRef.current = null;
     };
@@ -263,7 +279,7 @@ export default function RealEstateMap({
         if (mode === "PAST" && change !== null) {
           const changeLabel = document.createElement("small");
           changeLabel.className = change >= 0 ? "up" : "down";
-          changeLabel.textContent = `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`;
+          changeLabel.textContent = Math.abs(change) < 0.05 ? "변동 없음" : `${change > 0 ? "▲" : "▼"}${Math.abs(change).toFixed(1)}%`;
           element.append(changeLabel);
         }
         element.addEventListener("click", () => onSelectRef.current(marker.id));
@@ -301,6 +317,55 @@ export default function RealEstateMap({
     const zoomListener = naver.maps.Event.addListener(map, "zoom_changed", renderMarkers);
     return () => naver.maps.Event.removeListener(zoomListener);
   }, [mapReady, markers, mode, selectedId]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !focus) return;
+    if (map.getZoom() < 16) map.setZoom(16, false);
+    map.setCenter(new naver.maps.LatLng(focus.lat, focus.lng));
+    // 데스크톱은 오른쪽 상세 카드가 지도를 덮으므로, 보이는 영역 가운데에 오도록 민다.
+    if (window.matchMedia("(min-width: 901px)").matches) {
+      const rootStyle = getComputedStyle(document.documentElement);
+      const covered = parseFloat(rootStyle.getPropertyValue("--detail")) + parseFloat(rootStyle.getPropertyValue("--gap"));
+      if (covered > 0) map.panBy(new naver.maps.Point(covered / 2, 0));
+    }
+  }, [focus, mapReady]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+
+    const renderSchools = () => {
+      clearMarkers(schoolMarkersRef.current);
+      schoolMarkersRef.current = [];
+      if (map.getZoom() < SCHOOL_ZOOM) return;
+      schoolMarkersRef.current = schools.map((school) => {
+        const selected = school.id === selectedSchoolId;
+        const element = document.createElement("button");
+        element.type = "button";
+        element.className = `school-marker ${selected ? "selected" : ""}`;
+        element.setAttribute("aria-label", `${school.name}, 초등학교, 통학구역 아파트·빌라 보기`);
+        const badge = document.createElement("i");
+        badge.setAttribute("aria-hidden", "true");
+        badge.textContent = "초";
+        const name = document.createElement("span");
+        name.textContent = school.name.replace(/^서울/, "").replace(/등학교$/, "");
+        element.append(badge, name);
+        element.addEventListener("click", () => onSelectSchoolRef.current(school));
+        return new naver.maps.Marker({
+          map,
+          position: new naver.maps.LatLng(school.lat, school.lng),
+          icon: { content: element, anchor: naver.maps.Position.CENTER },
+          clickable: true,
+          zIndex: selected ? 40 : 8,
+        });
+      });
+    };
+
+    renderSchools();
+    const zoomListener = naver.maps.Event.addListener(map, "zoom_changed", renderSchools);
+    return () => naver.maps.Event.removeListener(zoomListener);
+  }, [mapReady, schools, selectedSchoolId]);
 
   return <div className="real-estate-map-shell">
     <div className="real-estate-map" ref={containerRef} aria-label="네이버 노원구 아파트 실거래가 지도" />

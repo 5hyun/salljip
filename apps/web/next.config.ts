@@ -2,13 +2,21 @@ import type { NextConfig } from "next";
 
 // 브라우저는 같은 주소의 /api/* 를 부르고, Next 서버가 내부 API 로 전달한다 (외부엔 웹 포트 하나만 노출)
 const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://localhost:18080";
+// 로컬 개발용: 지정하면 지도·실거래 조회만 이 API(예: 매일 수집하는 미니PC)로 보낸다. 나머지는 apiInternalUrl.
+const tradeApiInternalUrl = process.env.TRADE_API_INTERNAL_URL;
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   output: "standalone",
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${apiInternalUrl}/api/:path*` }];
+    const tradeRoutes = tradeApiInternalUrl
+      ? [
+          { source: "/api/v1/map/:path*", destination: `${tradeApiInternalUrl}/api/v1/map/:path*` },
+          { source: "/api/v1/trades", destination: `${tradeApiInternalUrl}/api/v1/trades` },
+        ]
+      : [];
+    return [...tradeRoutes, { source: "/api/:path*", destination: `${apiInternalUrl}/api/:path*` }];
   },
 };
 
