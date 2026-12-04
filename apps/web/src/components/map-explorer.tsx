@@ -1,15 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { BookOpen, Calculator, ChevronDown, ChevronRight, CircleAlert, ExternalLink, History, LoaderCircle, MapPin, Search, X } from "lucide-react";
+import { ChevronDown, CircleAlert, ExternalLink, History, LoaderCircle, MapPin, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import BrandMark from "@/components/brand-mark";
+import AppHeader from "@/components/shell/app-header";
+import { useSettings } from "@/lib/settings";
 import DetailPanel from "@/components/detail-panel";
 import FilterBar from "@/components/filter-bar";
 import SchoolPanel, { type Loadable } from "@/components/school-panel";
 import { getBuildingSchools, getMapListings, getRegionPrice, getSchoolBuildings, getSchools, getTrades, searchHistoricalOptions } from "@/lib/api";
-import { TRANSACTION_LABELS, changeLabel, changeTone, compactMoney, floorLabel, fullMoney, koreanMoney, monthLabel, percentChange, shortDate, tradePrice } from "@/lib/format";
+import { TRANSACTION_LABELS, areaLabel, areaShort, changeLabel, changeTone, eok, floorLabel, fullMoney, koreanMoney, monthLabel, percentChange, shortDate, tradePrice } from "@/lib/format";
 import type {
   Building,
   BuildingSchoolsResponse,
@@ -121,45 +121,22 @@ function getMobileServerSnapshot() {
 }
 
 // 첫 방문 안내를 봤는지 브라우저에 기억한다. 저장소를 못 쓰는 환경에서는 이번 방문 동안만 기억한다.
-const WELCOME_KEY = "salljip:welcome-seen";
-const welcomeListeners = new Set<() => void>();
-let welcomeSeenThisVisit = false;
 
-function subscribeWelcome(callback: () => void) {
-  welcomeListeners.add(callback);
-  return () => { welcomeListeners.delete(callback); };
-}
+export type MapStart = { mode?: MapMode; month?: string; equityKrw?: number; loanKrw?: number; lat?: number; lng?: number; building?: string; type?: "SALE" | "JEONSE" | "MONTHLY"; q?: string };
 
-function getWelcomeSeen() {
-  if (welcomeSeenThisVisit) return true;
-  try {
-    return window.localStorage.getItem(WELCOME_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function getWelcomeSeenOnServer() {
-  return true;
-}
-
-function markWelcomeSeen() {
-  welcomeSeenThisVisit = true;
-  try {
-    window.localStorage.setItem(WELCOME_KEY, "1");
-  } catch {
-    // 저장하지 못해도 이번 방문에서는 다시 띄우지 않는다.
-  }
-  welcomeListeners.forEach((listener) => listener());
-}
-
-export default function MapExplorer() {
-  const [mode, setMode] = useState<MapMode>("CURRENT");
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [historyForm, setHistoryForm] = useState(INITIAL_HISTORY);
+export default function MapExplorer({ start = {} }: { start?: MapStart }) {
+  const { unit } = useSettings();
+  const [mode, setMode] = useState<MapMode>(start.mode ?? "CURRENT");
+  const [filters, setFilters] = useState<MapFilters>({ ...INITIAL_FILTERS, transactionType: start.type ?? "SALE" });
+  const [historyForm, setHistoryForm] = useState<SearchForm>({
+    ...INITIAL_HISTORY,
+    date: start.month ?? INITIAL_HISTORY.date,
+    equityKrw: start.equityKrw ?? INITIAL_HISTORY.equityKrw,
+    loanKrw: start.loanKrw ?? INITIAL_HISTORY.loanKrw,
+  });
   const [listings, setListings] = useState<MapListing[]>([]);
   const [historyResult, setHistoryResult] = useState<HistoricalResponse | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(start.building ?? null);
   const [selectedTrades, setSelectedTrades] = useState<Trade[]>([]);
   // 학교 카드에서 고른 건물은 지금 조건·화면 목록에 없어도 상세를 보여준다.
   const [pinnedBuilding, setPinnedBuilding] = useState<Building | null>(null);
@@ -171,16 +148,15 @@ export default function MapExplorer() {
   const [selectedSchool, setSelectedSchool] = useState<SchoolPin | null>(null);
   const [buildingSchools, setBuildingSchools] = useState<Loadable<BuildingSchoolsResponse> & { id: string } | null>(null);
   const [schoolBuildings, setSchoolBuildings] = useState<Loadable<SchoolBuildingsResponse> & { id: string } | null>(null);
-  const [focus, setFocus] = useState<{ lat: number; lng: number; key: number } | null>(null);
+  const [focus, setFocus] = useState<{ lat: number; lng: number; key: number } | null>(start.lat != null && start.lng != null ? { lat: start.lat, lng: start.lng, key: 1 } : null);
   const [viewport, setViewport] = useState<MapViewport | null>(null);
   const [sheet, setSheet] = useState<SheetSize>("peek");
   const [detailOpen, setDetailOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(start.q ?? "");
   const [mapStyle, setMapStyle] = useState<MapStyleId>("NORMAL");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const isMobile = useSyncExternalStore(subscribeMobile, getMobileSnapshot, getMobileServerSnapshot);
-  const welcomeSeen = useSyncExternalStore(subscribeWelcome, getWelcomeSeen, getWelcomeSeenOnServer);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const candidates = useMemo(() => historyResult?.results ?? [], [historyResult]);
@@ -227,6 +203,7 @@ export default function MapExplorer() {
         latitude: listing.building.latitude,
         primaryPrice: listing.latestTrade?.priceKrw ?? null,
         monthlyRentKrw: listing.latestTrade?.monthlyRentKrw ?? 0,
+        areaLabel: listing.latestTrade ? areaShort(listing.latestTrade.areaM2, unit) : null,
         changeRatePercent: percentChange(listingPriceValue(listing, "latest") ?? 0, listingPriceValue(listing, "previous")),
         eligible: false,
         confidence: listing.latestTrade && listing.observedTradeCount > 1 ? "HIGH" : "LOW",
@@ -239,11 +216,12 @@ export default function MapExplorer() {
       latitude: candidate.building.latitude,
       primaryPrice: candidate.historicalPriceRange.median,
       monthlyRentKrw: 0,
+      areaLabel: areaShort(candidate.matchedAreaMin, unit),
       changeRatePercent: candidate.changeRatePercent,
       eligible: true,
       confidence: candidate.confidence,
     }));
-  }, [mode, visibleCandidates, visibleListings]);
+  }, [mode, visibleCandidates, visibleListings, unit]);
 
   // 새 조회가 시작되면 이전 조회를 취소한다. 늦게 도착한 옛 응답이 최신 마커를 덮어쓰지 않게 한다.
   const currentRequestRef = useRef<AbortController | null>(null);
@@ -279,8 +257,11 @@ export default function MapExplorer() {
   }, []);
 
   useEffect(() => {
-    loadCurrent(INITIAL_FILTERS);
-  }, [loadCurrent]);
+    if (start.mode === "PAST") loadHistory(historyForm);
+    else loadCurrent(filters);
+    // 첫 화면 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -342,9 +323,14 @@ export default function MapExplorer() {
       type: filters.transactionType.toLowerCase(),
       area: `${filters.areaMin}-${filters.areaMax}`,
     });
-    if (mode === "PAST") query.set("month", historyForm.date);
+    if (mode === "PAST") {
+      query.set("month", historyForm.date);
+      query.set("equity", String(historyForm.equityKrw));
+      query.set("loan", String(historyForm.loanKrw));
+    }
+    if (selectedId) query.set("building", selectedId);
     window.history.replaceState(null, "", `?${query}`);
-  }, [filters.areaMax, filters.areaMin, filters.transactionType, historyForm.date, mode]);
+  }, [filters.areaMax, filters.areaMin, filters.transactionType, historyForm.date, historyForm.equityKrw, historyForm.loanKrw, mode, selectedId]);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
@@ -356,15 +342,6 @@ export default function MapExplorer() {
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
-
-  useEffect(() => {
-    if (welcomeSeen) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") markWelcomeSeen();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [welcomeSeen]);
 
   function switchMode(nextMode: MapMode) {
     setMode(nextMode);
@@ -442,28 +419,19 @@ export default function MapExplorer() {
 
   return <div className={`map-app ${mode === "PAST" ? "past-mode" : "current-mode"} sheet-${sheet}`}>
     <a href="#map-workspace" className="skip-link">지도 탐색으로 건너뛰기</a>
-    <header className="app-header">
-      <div className="brand">
-        <BrandMark />
-        <strong className="wordmark">우리 <em>살</em> 집</strong>
-      </div>
+    <AppHeader className="map-header">
       <div className="mode-switch" role="group" aria-label="지도 시점">
         <button type="button" className={mode === "CURRENT" ? "active" : ""} aria-pressed={mode === "CURRENT"} onClick={() => switchMode("CURRENT")}><MapPin size={15} aria-hidden="true" />지금</button>
         <button type="button" className={mode === "PAST" ? "active" : ""} aria-pressed={mode === "PAST"} onClick={() => switchMode("PAST")}><History size={15} aria-hidden="true" />그때라면</button>
       </div>
-      <nav className="header-links" aria-label="대출 도구">
-        <Link href="/loan"><Calculator size={16} aria-hidden="true" /><span>대출 계산기</span></Link>
-        <Link href="/loan/guide"><BookOpen size={16} aria-hidden="true" /><span>가이드</span></Link>
-      </nav>
-      <span className="data-status"><i aria-hidden="true" />국토교통부 실거래가</span>
-    </header>
+    </AppHeader>
 
     <main className="map-workspace" id="map-workspace">
       <aside className="list-panel" aria-label="단지 목록">
         <button type="button" className="sheet-grabber" onClick={() => setSheet((current) => NEXT_SHEET[current])} aria-label={sheet === "full" ? "목록 접기" : "목록 더 펼치기"}><i aria-hidden="true" /></button>
         <div className="list-head">
           <h1>{mode === "PAST"
-            ? <>{monthLabel(historyForm.date)}, <em>{compactMoney.format(budgetKrw)}</em>으로 살 수 있던 집</>
+            ? <>{monthLabel(historyForm.date)}, <em>{eok(budgetKrw)}</em>으로 살 수 있던 집</>
             : <>노원구, 지금 얼마에 살 수 있을까?</>}</h1>
           <p aria-live="polite">{mode === "PAST"
             ? <>그때 예산 안에서 실제로 거래된 단지 <b>{fullMoney.format(markers.length)}</b>곳</>
@@ -491,20 +459,20 @@ export default function MapExplorer() {
             return <button type="button" className={`result-item ${selectedId === listing.building.id ? "selected" : ""}`} key={listing.building.id} onClick={() => selectApartment(listing.building.id)}>
               <span className="result-main">
                 <strong>{listing.building.name}{typeLabel}</strong>
-                <small>{listing.latestTrade ? `${listing.latestTrade.areaM2}㎡ · ${floorLabel(listing.latestTrade.floor)} · ${shortDate(listing.latestTrade.contractDate)}` : listing.building.address}</small>
+                <small>{listing.latestTrade ? `${areaLabel(listing.latestTrade.areaM2, unit)} · ${floorLabel(listing.latestTrade.floor)} · ${shortDate(listing.latestTrade.contractDate)}` : listing.building.address}</small>
               </span>
               <span className="result-side">
-                {listing.latestTrade ? <b>{tradePrice(listing.latestTrade)}</b> : <b className="muted">거래 없음</b>}
+                {listing.latestTrade ? <b>{tradePrice(listing.latestTrade, eok)}</b> : <b className="muted">거래 없음</b>}
                 {change !== null ? <em className={`change-chip ${changeTone(change)}`}>{changeLabel(change)}</em> : null}
               </span>
             </button>;
           }) : sortedCandidates.slice(0, LIST_LIMIT).map((candidate) => <button type="button" className={`result-item ${selectedId === candidate.building.id ? "selected" : ""}`} key={candidate.building.id} onClick={() => selectApartment(candidate.building.id)}>
             <span className="result-main">
               <strong>{candidate.building.name}</strong>
-              <small>{candidate.matchedAreaMin}㎡ · 그때 거래 {candidate.observedTradeCount}건</small>
+              <small>{areaLabel(candidate.matchedAreaMin, unit)} · 그때 거래 {candidate.observedTradeCount}건</small>
             </span>
             <span className="result-side">
-              <b>{koreanMoney(candidate.historicalPriceRange.median)}</b>
+              <b>{eok(candidate.historicalPriceRange.median)}</b>
               {candidate.changeRatePercent !== null
                 ? <em className={`change-chip ${changeTone(candidate.changeRatePercent)}`}>요즘 {changeLabel(candidate.changeRatePercent)}</em>
                 : <em className="change-chip flat">비교 불가</em>}
@@ -597,26 +565,5 @@ export default function MapExplorer() {
       /> : null}
     </main>
 
-    {!welcomeSeen ? <div className="welcome-scrim">
-      <div className="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
-        <button type="button" className="welcome-close" onClick={markWelcomeSeen} aria-label="닫기"><X size={19} aria-hidden="true" /></button>
-        <BrandMark className="welcome-mark" />
-        <h2 id="welcome-title">우리 가족, 어디서 살까?</h2>
-        <p>실제로 거래된 가격으로 우리 동네 집값을 살펴봐요. 가입 없이 바로 볼 수 있어요.</p>
-        <div className="welcome-choices">
-          <button type="button" onClick={markWelcomeSeen}>
-            <MapPin size={20} aria-hidden="true" />
-            <span><strong>지금 집값 보기</strong><small>요즘 실제로 거래된 가격을 지도에서</small></span>
-            <ChevronRight size={18} aria-hidden="true" />
-          </button>
-          <button type="button" className="past" onClick={() => { markWelcomeSeen(); switchMode("PAST"); }}>
-            <History size={20} aria-hidden="true" />
-            <span><strong>그때 이 돈이면?</strong><small>몇 해 전 그 돈으로 살 수 있었던 집</small></span>
-            <ChevronRight size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <small className="welcome-note">국토교통부 실거래가 기준이에요. 실제 매물이나 대출 가능 여부와는 다를 수 있어요.</small>
-      </div>
-    </div> : null}
   </div>;
 }

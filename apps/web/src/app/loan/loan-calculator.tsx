@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import RateAutofill from "./rate-autofill";
 import { type FormEvent, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, Calculator, ChevronDown, CircleAlert, CircleCheck, CircleHelp, CircleX, ExternalLink, Info, Minus, Plus } from "lucide-react";
 import Term from "@/components/loan-term";
@@ -205,6 +206,10 @@ export default function LoanCalculator() {
           <div className="loan-input-unit"><input inputMode="decimal" value={form.bankRate} onChange={(event) => set("bankRate", event.target.value)} placeholder="예: 4.2" /><span>%</span></div>
           <small className="loan-hint">은행 공시 금리가 들어오기 전에는 이 금리로 은행 주담대를 계산해요.</small>
         </label>
+        <RateAutofill
+          incomeKrw={(Number(form.applicantMan.replace(/\D/g, "")) + Number(form.spouseMan.replace(/\D/g, ""))) * 10_000 || null}
+          maturity={form.maturity}
+          onFill={(rate) => set("bankRate", rate)} />
       </section>
 
       {error ? <p className="loan-error" role="alert"><CircleAlert size={18} aria-hidden="true" /> {error}</p> : null}

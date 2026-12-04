@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test --experimental-strip-types src/lib/*.test.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "echarts": "^6.1.0",
@@ -17,6 +19,7 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/geojson": "^7946.0.16",
     "@types/navermaps": "^3.10.0",
     "@types/node": "^20",

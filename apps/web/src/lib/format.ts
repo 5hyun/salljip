@@ -59,3 +59,44 @@ export function monthLabel(month: string) {
   const [year, value] = month.split("-");
   return `${year}년 ${Number(value)}월`;
 }
+
+/**
+ * 반올림하지 않은 짧은 억 표기(지도 핀·목록·칩). 실거래는 만원 단위라 소수 넷째 자리까지 그대로 보인다.
+ * 545,000,000 → "5.45억", 548,700,000 → "5.487억", 600,000,000 → "6억", 99,900,000 → "9,990만"
+ */
+export function eok(krw: number): string {
+  if (!Number.isFinite(krw)) return "-";
+  const sign = krw < 0 ? "-" : "";
+  const man = Math.floor(Math.abs(krw) / 10_000);
+  if (man >= 10_000) {
+    const whole = Math.floor(man / 10_000);
+    const rest = man % 10_000;
+    return `${sign}${fullMoney.format(whole)}${rest ? `.${String(rest).padStart(4, "0").replace(/0+$/, "")}` : ""}억`;
+  }
+  if (man > 0) return `${sign}${fullMoney.format(man)}만`;
+  return `${sign}${fullMoney.format(Math.abs(krw))}`;
+}
+
+/** 전용면적 1㎡ = 0.3025평(전용면적 환산. 공급면적 기준 "평형"과 다르다). */
+export const PYEONG_PER_M2 = 0.3025;
+export function pyeong(m2: number) { return Math.round(m2 * PYEONG_PER_M2 * 10) / 10; }
+const m2Fmt = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 });
+
+/** "59.98㎡ · 전용 18.1평" 또는 단위가 평이면 "전용 18.1평 · 59.98㎡" */
+export function areaLabel(m2: number, unit: "m2" | "py" = "m2") {
+  const a = `${m2Fmt.format(m2)}㎡`;
+  const b = `전용 ${pyeong(m2)}평`;
+  return unit === "py" ? `${b} · ${a}` : `${a} · ${b}`;
+}
+
+/** 핀·칩처럼 짧게: "60㎡" / "18평" */
+export function areaShort(m2: number, unit: "m2" | "py" = "m2") {
+  return unit === "py" ? `${Math.round(m2 * PYEONG_PER_M2)}평` : `${Math.round(m2)}㎡`;
+}
+
+const longDateFmt = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" });
+const fullDateFmt = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+export function dayLabel(iso: string, withYear = false) {
+  const d = new Date(`${iso}T00:00:00+09:00`);
+  return (withYear ? fullDateFmt : longDateFmt).format(d);
+}

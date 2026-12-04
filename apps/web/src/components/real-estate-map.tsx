@@ -43,10 +43,7 @@ type RealEstateMapProps = {
   focus: { lat: number; lng: number; key: number } | null;
 };
 
-const compactMoney = new Intl.NumberFormat("ko-KR", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
+import { eok } from "@/lib/format";
 
 function loadNaverMapSdk(clientId: string) {
   if (typeof naver !== "undefined" && naver.maps) return Promise.resolve();
@@ -96,10 +93,12 @@ function whenDocumentVisible(callback: () => void) {
 
 function priceLabel(marker: MapMarkerItem) {
   if (marker.primaryPrice === null) return "거래 없음";
+  // 반올림하지 않는다(5.45억, 5.487억, 9,990만). 면적이 있으면 앞에 붙인다.
+  const area = marker.areaLabel ? `${marker.areaLabel} ` : "";
   if (marker.monthlyRentKrw > 0) {
-    return `${compactMoney.format(marker.primaryPrice)}/${Math.round(marker.monthlyRentKrw / 10_000)}만`;
+    return `${area}${eok(marker.primaryPrice)}/${Math.round(marker.monthlyRentKrw / 10_000)}만`;
   }
-  return `${compactMoney.format(marker.primaryPrice)}원`;
+  return `${area}${eok(marker.primaryPrice)}`;
 }
 
 function clearMarkers(markers: naver.maps.Marker[]) {
@@ -235,7 +234,7 @@ export default function RealEstateMap({
         const count = document.createElement("strong");
         count.textContent = `${group.length}`;
         const summary = document.createElement("small");
-        summary.textContent = median ? `중앙 ${priceLabel(median)}` : "거래 확인 전";
+        summary.textContent = median?.primaryPrice != null ? `중간값 ${eok(median.primaryPrice)}` : "거래 확인 전";
         element.append(district, count, summary);
         element.addEventListener("click", () => {
           map.setCenter(new naver.maps.LatLng(latitude, longitude));

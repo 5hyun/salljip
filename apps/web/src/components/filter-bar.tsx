@@ -4,6 +4,7 @@ import { Check, ChevronDown, GraduationCap, Layers3 } from "lucide-react";
 import { ReactNode, SubmitEvent, useEffect, useState } from "react";
 import { MoneyField, MoneyInput } from "@/components/money-input";
 import { TRANSACTION_LABELS, compactMoney, koreanMoney } from "@/lib/format";
+import { updateSettings, useSettings } from "@/lib/settings";
 import type { MapFilters, MapMode, MapStyleId, TransactionType } from "@/lib/types";
 
 type FilterKey = "region" | "type" | "price" | "area" | "budget" | "style";
@@ -16,12 +17,6 @@ const PRICE_PRESETS = [
   { label: "10억 이하", max: 1_000_000_000 },
   { label: "15억 이하", max: 1_500_000_000 },
   { label: "전체", max: PRICE_UNLIMITED },
-];
-const AREA_PRESETS = [
-  { label: "소형", hint: "60㎡ 이하", min: AREA_MIN, max: 60 },
-  { label: "중형", hint: "60–85㎡", min: 60, max: 85 },
-  { label: "대형", hint: "85㎡ 넘게", min: 85, max: AREA_MAX },
-  { label: "전체", hint: "모든 크기", min: AREA_MIN, max: AREA_MAX },
 ];
 const MAP_STYLE_CHOICES: Array<{ id: MapStyleId; label: string; description: string }> = [
   { id: "NORMAL", label: "일반", description: "길과 건물이 잘 보여요" },
@@ -37,8 +32,9 @@ const POPOVER_TITLES: Record<FilterKey, string> = {
   style: "지도 모양",
 };
 
+// 전용면적 환산(1㎡ = 0.3025평). 공급면적 평형과 다르다.
 function toPyeong(areaM2: number) {
-  return Math.round(areaM2 / 3.3058);
+  return Math.round(areaM2 * 0.3025);
 }
 
 function priceChipLabel(filters: MapFilters) {
@@ -47,9 +43,10 @@ function priceChipLabel(filters: MapFilters) {
   return `${compactMoney.format(filters.priceMin)}–${compactMoney.format(filters.priceMax)}`;
 }
 
-function areaChipLabel(areaMin: number, areaMax: number) {
+function areaChipLabel(areaMin: number, areaMax: number, unit: "m2" | "py") {
   if (areaMin <= AREA_MIN && areaMax >= AREA_MAX) return "면적 전체";
-  return `${areaMin}–${areaMax}㎡`;
+  if (unit === "py") return areaMax >= AREA_MAX ? `전용 ${toPyeong(areaMin)}평 이상` : areaMin <= AREA_MIN ? `전용 ${toPyeong(areaMax)}평 이하` : `전용 ${toPyeong(areaMin)}–${toPyeong(areaMax)}평`;
+  return areaMax >= AREA_MAX ? `${areaMin}㎡ 초과` : areaMin <= AREA_MIN ? `${areaMax}㎡ 이하` : `${areaMin}–${areaMax}㎡`;
 }
 
 function PricePopover({ filters, onApply }: { filters: MapFilters; onApply: (priceMin: number, priceMax: number) => void }) {
@@ -83,10 +80,45 @@ function PricePopover({ filters, onApply }: { filters: MapFilters; onApply: (pri
   </form>;
 }
 
+// 면적 구간 칩. 평은 전용면적 환산(1㎡ = 0.3025평)이라 "전용"을 붙인다.
+type AreaBand = { id: string; label: string; other: string; min: number; max: number };
+const AREA_BANDS: Record<"m2" | "py", AreaBand[]> = {
+  m2: [
+    { id: "s", label: "60㎡ 이하", other: "전용 18평 이하", min: AREA_MIN, max: 60 },
+    { id: "m", label: "60~85㎡", other: "전용 18~26평", min: 60, max: 85 },
+    { id: "l", label: "85㎡ 초과", other: "전용 26평 초과", min: 85, max: AREA_MAX },
+  ],
+  py: [
+    { id: "p20", label: "전용 20평대", other: "66~99㎡", min: 66.1, max: 99.1 },
+    { id: "p30", label: "전용 30평대", other: "99~132㎡", min: 99.1, max: 132.2 },
+    { id: "p40", label: "전용 40평 이상", other: "132㎡ 이상", min: 132.2, max: AREA_MAX },
+  ],
+};
+const M2_PER_PY = 1 / 0.3025;
+
 function AreaPopover({ areaMin: initialMin, areaMax: initialMax, onApply }: { areaMin: number; areaMax: number; onApply: (areaMin: number, areaMax: number) => void }) {
-  const [areaMin, setAreaMin] = useState(initialMin);
-  const [areaMax, setAreaMax] = useState(initialMax);
-  const invalid = areaMin > areaMax || areaMin < AREA_MIN || areaMax > AREA_MAX;
+  const { unit } = useSettings();
+  const bands = AREA_BANDS[unit];
+  const [picked, setPicked] = useState<string[]>(() => bands.filter((b) => b.min >= initialMin - 0.01 && b.max <= initialMax + 0.01).map((b) => b.id));
+  const toUnit = (m2: number) => (unit === "py" ? Math.round(m2 * 0.3025 * 10) / 10 : m2);
+  const fromUnit = (v: number) => (unit === "py" ? Math.round(v * M2_PER_PY * 100) / 100 : v);
+  const [minText, setMinText] = useState(String(toUnit(initialMin)));
+  const [maxText, setMaxText] = useState(String(toUnit(initialMax)));
+  const areaMin = fromUnit(Number(minText));
+  const areaMax = fromUnit(Number(maxText));
+  const invalid = !(areaMin <= areaMax) || areaMin < AREA_MIN || areaMax > AREA_MAX;
+  const chosen = bands.filter((b) => picked.includes(b.id));
+  const gap = chosen.length === 2 && bands.indexOf(chosen[1]) - bands.indexOf(chosen[0]) > 1;
+
+  function toggle(id: string) {
+    const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
+    setPicked(next);
+    const sel = bands.filter((b) => next.includes(b.id));
+    if (sel.length) {
+      setMinText(String(toUnit(Math.min(...sel.map((b) => b.min)))));
+      setMaxText(String(toUnit(Math.max(...sel.map((b) => b.max)))));
+    }
+  }
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -94,23 +126,28 @@ function AreaPopover({ areaMin: initialMin, areaMax: initialMax, onApply }: { ar
   }
 
   return <form onSubmit={submit}>
-    <div className="preset-row">
-      {AREA_PRESETS.map((preset) => <button
-        type="button"
-        key={preset.label}
-        className={initialMin === preset.min && initialMax === preset.max ? "active" : ""}
-        onClick={() => onApply(preset.min, preset.max)}
-      >{preset.label}<small>{preset.hint}</small></button>)}
+    <div className="seg small unit-seg" role="group" aria-label="면적 단위">
+      <button type="button" aria-pressed={unit === "m2"} onClick={() => { updateSettings({ unit: "m2" }); setPicked([]); setMinText(String(Math.round(areaMin * 100) / 100)); setMaxText(String(Math.round(areaMax * 100) / 100)); }}>㎡</button>
+      <button type="button" aria-pressed={unit === "py"} onClick={() => { updateSettings({ unit: "py" }); setPicked([]); setMinText(String(Math.round(areaMin * 0.3025 * 10) / 10)); setMaxText(String(Math.round(areaMax * 0.3025 * 10) / 10)); }}>평</button>
+    </div>
+    <div className="preset-row" role="group" aria-label="면적 구간(여러 개 고를 수 있어요)">
+      {bands.map((band) => <button type="button" key={band.id} aria-pressed={picked.includes(band.id)} className={picked.includes(band.id) ? "active" : ""} onClick={() => toggle(band.id)}>
+        {band.label}<small>{band.other}</small>
+      </button>)}
+      <button type="button" className={initialMin <= AREA_MIN && initialMax >= AREA_MAX && picked.length === 0 ? "active" : ""} onClick={() => onApply(AREA_MIN, AREA_MAX)}>전체<small>모든 크기</small></button>
     </div>
     <div className="range-fields">
-      <label><span>최소 ㎡</span><input name="areaMin" type="number" min={AREA_MIN} max={AREA_MAX} inputMode="decimal" autoComplete="off" value={areaMin} onChange={(event) => setAreaMin(Number(event.target.value))} /></label>
+      <label><span>최소 {unit === "py" ? "평" : "㎡"}</span><input name="areaMin" type="number" step="any" inputMode="decimal" autoComplete="off" value={minText} onChange={(event) => { setPicked([]); setMinText(event.target.value); }} /></label>
       <i aria-hidden="true">–</i>
-      <label><span>최대 ㎡</span><input name="areaMax" type="number" min={AREA_MIN} max={AREA_MAX} inputMode="decimal" autoComplete="off" value={areaMax} onChange={(event) => setAreaMax(Number(event.target.value))} /></label>
+      <label><span>최대 {unit === "py" ? "평" : "㎡"}</span><input name="areaMax" type="number" step="any" inputMode="decimal" autoComplete="off" value={maxText} onChange={(event) => { setPicked([]); setMaxText(event.target.value); }} /></label>
     </div>
     <p className={`popover-note ${invalid ? "error" : ""}`} role={invalid ? "alert" : undefined}>
-      {invalid ? `${AREA_MIN}㎡부터 ${AREA_MAX}㎡ 사이로, 최소가 최대보다 작게 넣어 주세요.` : `전용면적 기준 · 약 ${toPyeong(areaMin)}평 ~ ${toPyeong(areaMax)}평`}
+      {invalid ? "최소가 최대보다 작게 넣어 주세요." : unit === "py"
+        ? `전용면적 환산 · ${Math.round(areaMin * 10) / 10}㎡ ~ ${areaMax >= AREA_MAX ? "제한 없음" : `${Math.round(areaMax * 10) / 10}㎡`}`
+        : `전용면적 기준 · 전용 약 ${toPyeong(areaMin)}평 ~ ${areaMax >= AREA_MAX ? "제한 없음" : `${toPyeong(areaMax)}평`}`}
+      {gap ? " · 고른 두 구간 사이 크기도 함께 보여요." : ""}
     </p>
-    <button className="button-primary" type="submit" disabled={invalid}>이 크기로 보기</button>
+    <button className="button-primary" type="submit" disabled={invalid}>이 조건으로 보기</button>
   </form>;
 }
 
@@ -156,6 +193,7 @@ export default function FilterBar({
   schoolsVisible: boolean;
   onSchoolsToggle: () => void;
 }) {
+  const { unit } = useSettings();
   const [open, setOpen] = useState<FilterKey | null>(null);
 
   useEffect(() => {
@@ -188,7 +226,7 @@ export default function FilterBar({
       {chip("region", "노원구")}
       {mode === "CURRENT" ? chip("type", TRANSACTION_LABELS[filters.transactionType]) : null}
       {mode === "CURRENT" ? chip("price", priceChipLabel(filters)) : chip("budget", `예산 ${compactMoney.format(equityKrw + loanKrw)}`)}
-      {chip("area", areaChipLabel(filters.areaMin, filters.areaMax))}
+      {chip("area", areaChipLabel(filters.areaMin, filters.areaMax, unit))}
       {mode === "CURRENT" ? <button type="button" className={`filter-chip school-toggle ${schoolsVisible ? "on" : ""}`} aria-pressed={schoolsVisible} onClick={onSchoolsToggle}>
         <GraduationCap size={16} aria-hidden="true" />초등학교
       </button> : null}

@@ -1,5 +1,5 @@
-import MapExplorer from "@/components/map-explorer";
+import HomeView from "@/components/shell/home-view";
 
 export default function HomePage() {
-  return <MapExplorer />;
+  return <HomeView />;
 }

@@ -2,7 +2,7 @@ export type SearchForm = { regionCode:string; date:string; equityKrw:number; loa
 export type PropertyType = "APT"|"ROW"|"MULTI"|"RH"|"OFFI";
 export const PROPERTY_TYPE_LABEL:Record<PropertyType,string> = { APT:"아파트", ROW:"연립", MULTI:"다세대", RH:"빌라", OFFI:"오피스텔" };
 export type Candidate = { building:{ id:string; regionCode:string; name:string; address:string; longitude:number; latitude:number; households:number; builtYear:number; propertyType?:PropertyType }; observedTradeCount:number; historicalPriceRange:{min:number;median:number;max:number}; currentComparablePriceRange:{min:number;median:number;max:number}|null; matchedAreaMin:number; matchedAreaMax:number; lastTradeDate:string; confidence:"HIGH"|"LOW"; exclusions:string[]; changeRatePercent:number|null };
-export type HistoricalResponse = { results:Candidate[]; assumptions:Record<string,unknown>; dataAsOf:string; sources:Array<Record<string,string>>; warnings:string[]; nextCursor:string|null; calculationVersion:string; distribution:{total:number;increased:number;decreased:number;medianChangePercent:number} };
+export type HistoricalResponse = { results:Candidate[]; assumptions:Record<string,unknown>; dataAsOf:string; sources:Array<Record<string,string>>; warnings:string[]; nextCursor:string|null; calculationVersion:string; distribution:{total:number;increased:number;decreased:number;medianChangePercent:number;buckets?:Array<{fromPercent:number|null;toPercent:number|null;count:number}>;noComparison?:number;comparedCount?:number} };
 export type SimulationResponse = { id:string; homeNetWorthKrw:number; rentAndInvestNetWorthKrw:number; differenceKrw:number; remainingLoanKrw:number; totalInterestKrw:number; totalHousingCostKrw:number; monthlyCashFlows:Array<{month:number;homePayment:number;loanInterest:number;loanPrincipal:number;rentPayment:number;investmentBalance:number}>; assumptions:Record<string,unknown>; engineVersion:string; calculatedAt:string; warnings:string[] };
 export type AssetResult = { assetKey:string; displayName:string; initialKrw:number; finalKrw:number; returnPercent:number; basis:string; sourceStatus:string };
 export type AssetComparison = { assets:AssetResult[]; dataAsOf:string; warnings:string[] };
@@ -48,6 +48,8 @@ export type MapMarkerItem = {
   latitude:number;
   primaryPrice:number|null;
   monthlyRentKrw:number;
+  /** 핀에 "59㎡ 7.75억"처럼 가격 앞에 붙는 면적 글자(단위 설정 반영) */
+  areaLabel?:string|null;
   changeRatePercent:number|null;
   eligible:boolean;
   confidence:"HIGH"|"LOW";
@@ -93,7 +95,7 @@ export type UsageReport = {
   days:DailyUsage[];
 };
 // 초등학교와 통학구역. 점수·순위 같은 평가 값은 없다. 통학구역은 공개 학구도 기준이라 실제 배정과 다를 수 있다.
-export type SchoolPin = { id:string; name:string; level:"ELEMENTARY"|"MIDDLE"|"HIGH"; foundingType:string|null; address:string|null; lat:number; lng:number };
+export type SchoolPin = { id:string; name:string; level:"ELEMENTARY"|"MIDDLE"|"HIGH"; foundingType:string|null; address:string|null; lat:number; lng:number; innovation?:boolean };
 export type SchoolsResponse = { schools:SchoolPin[]; zoomInRequired:boolean; limited:boolean; dataAsOf:string|null; source:string };
 export type AssignedSchool = { school:SchoolPin; zoneName:string; sharedZone:boolean; distanceMeters:number };
 export type BuildingSchoolsResponse = { buildingId:string; zoneFound:boolean; nearBoundary:boolean; schools:AssignedSchool[]; dataAsOf:string|null; source:string };

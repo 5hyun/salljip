@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight, Calculator, ChevronRight, CircleAlert, History, MapPin, X } from "lucide-react";
-import { TRANSACTION_LABELS, changeLabel, changeTone, floorLabel, fullMoney, koreanMoney, monthLabel, percentChange, shortDate, tradePrice } from "@/lib/format";
+import { CompareButton, FavoriteButton } from "@/components/account/save-button";
+import { useSettings } from "@/lib/settings";
+import { areaLabel, eok, TRANSACTION_LABELS, changeLabel, changeTone, floorLabel, fullMoney, monthLabel, percentChange, shortDate, tradePrice } from "@/lib/format";
 import { AssignedSchools, type Loadable } from "@/components/school-panel";
 import type { BuildingSchoolsResponse, Candidate, MapListing, MapMode, SchoolPin, Trade } from "@/lib/types";
 import { PROPERTY_TYPE_LABEL } from "@/lib/types";
@@ -47,6 +49,7 @@ export default function DetailPanel({
   schools: Loadable<BuildingSchoolsResponse> | null;
   onSelectSchool: (school: SchoolPin) => void;
 }) {
+  const { unit } = useSettings();
   const building = mode === "CURRENT" ? listing?.building : candidate?.building;
   const latest = mode === "CURRENT" ? listing?.latestTrade ?? null : null;
   const change = listing ? percentChange(listingPrice(listing, "latest") ?? 0, listingPrice(listing, "previous")) : null;
@@ -68,25 +71,30 @@ export default function DetailPanel({
         <h2>{building.name}</h2>
         <p><MapPin size={14} aria-hidden="true" />{building.address}</p>
         {facts.length > 0 ? <ul className="detail-facts">{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul> : null}
+        <div className="detail-actions">
+          <Link className="detail-more" href={`/complex/${building.id}`}>단지 자세히 보기<ChevronRight size={16} aria-hidden="true" /></Link>
+          <CompareButton buildingId={building.id} />
+          <FavoriteButton buildingId={building.id} buildingName={building.name} />
+        </div>
       </header>
 
       {mode === "CURRENT" && latest ? <>
         <div className="price-hero">
           <span>최근 {TRANSACTION_LABELS[latest.transactionType]} 실거래가</span>
-          <strong>{tradePrice(latest, koreanMoney)}</strong>
+          <strong>{tradePrice(latest, eok)}</strong>
           <div className="price-hero-sub">
-            <small>{latest.areaM2}㎡ · {floorLabel(latest.floor)} · {longDate.format(new Date(`${latest.contractDate}T00:00:00+09:00`))}</small>
+            <small>{areaLabel(latest.areaM2, unit)} · {floorLabel(latest.floor)} · {longDate.format(new Date(`${latest.contractDate}T00:00:00+09:00`))}</small>
             {change !== null ? <em className={`change-chip ${changeTone(change)}`}>직전 거래보다 {changeLabel(change)}</em> : null}
           </div>
         </div>
         <button type="button" className="time-travel-cta" onClick={onGoToPast}>
           <History size={20} aria-hidden="true" />
-          <span><strong>2021년이었다면?</strong><small>그때 이 동네에서 살 수 있었던 집 보기</small></span>
+          <span><strong>그때라면?</strong><small>그때 그 돈이면 지금 얼마일지, 이 동네에서 보기</small></span>
           <ChevronRight size={18} aria-hidden="true" />
         </button>
         {latest.transactionType === "SALE" ? <Link className="time-travel-cta loan-cta" href={`/loan?${new URLSearchParams({ price: String(latest.priceKrw), region: building.regionCode, area: String(latest.areaM2), name: `${building.name} ${latest.areaM2}㎡ 최근 실거래가` })}`}>
           <Calculator size={20} aria-hidden="true" />
-          <span><strong>이 가격이면 대출은?</strong><small>공개된 규정 기준 예상 한도 보기</small></span>
+          <span><strong>대출 예상 한도</strong><small>공개된 규정으로 계산한 예상치예요</small></span>
           <ChevronRight size={18} aria-hidden="true" />
         </Link> : null}
       </> : null}
@@ -103,9 +111,9 @@ export default function DetailPanel({
           <small>{candidate.confidence === "HIGH" ? "거래 기록 충분" : "거래 기록 적음"}</small>
         </div>
         <div className="price-bridge">
-          <div><span>{monthLabel(historyMonth)}</span><strong>{koreanMoney(candidate.historicalPriceRange.median)}</strong><small>그때 거래 가운데값</small></div>
+          <div><span>{monthLabel(historyMonth)}</span><strong>{eok(candidate.historicalPriceRange.median)}</strong><small>그때 거래 가운데값</small></div>
           <ArrowRight size={18} aria-hidden="true" />
-          <div><span>요즘</span><strong>{candidate.currentComparablePriceRange ? koreanMoney(candidate.currentComparablePriceRange.median) : "기록 부족"}</strong><small>비슷한 크기 가운데값</small></div>
+          <div><span>요즘</span><strong>{candidate.currentComparablePriceRange ? eok(candidate.currentComparablePriceRange.median) : "기록 부족"}</strong><small>비슷한 크기 가운데값</small></div>
         </div>
         {candidate.changeRatePercent !== null
           ? <p className="compare-result"><em className={`change-chip ${changeTone(candidate.changeRatePercent)}`}>{changeLabel(candidate.changeRatePercent)}</em>그때보다 요즘 거래 가격이 이만큼 달라졌어요.</p>
@@ -120,10 +128,10 @@ export default function DetailPanel({
       </section>
 
       <section className="detail-section">
-        <div className="section-head"><h3>최근 거래</h3><span>{trades.length}건</span></div>
+        <div className="section-head"><h3>최근 거래</h3><Link href={building ? `/complex/${building.id}#trades` : "#"}>전체 {trades.length}건 보기</Link></div>
         <div className="trade-table" role="table" aria-label="최근 실거래 내역">
           {trades.slice().sort((a, b) => b.contractDate.localeCompare(a.contractDate)).slice(0, 5).map((trade) => <div className="trade-row" role="row" key={trade.id}>
-            <span><b>{shortDate(trade.contractDate)}</b><small>{trade.areaM2}㎡ · {floorLabel(trade.floor)}</small></span><strong>{tradePrice(trade, koreanMoney)}</strong>
+            <span><b>{shortDate(trade.contractDate)}</b><small>{areaLabel(trade.areaM2, unit)} · {floorLabel(trade.floor)}</small></span><strong>{tradePrice(trade, eok)}</strong>
           </div>)}
           {trades.length === 0 ? <div className="trade-empty">이 조건으로는 거래 기록이 없어요.</div> : null}
         </div>
@@ -131,7 +139,7 @@ export default function DetailPanel({
 
       {mode === "PAST" ? <div className="data-caution"><CircleAlert size={16} aria-hidden="true" /><p><strong>알아두세요</strong>그때 예산 안에서 거래가 신고됐다는 뜻이에요. 당시 실제로 매물이 있었는지, 대출이 됐을지는 보장하지 않아요.</p></div> : null}
       <p className="data-footnote">
-        {`기준일 ${dataAsOf ?? "-"} · 국토교통부 실거래가 공개시스템(공공데이터포털) · 위치: 브이월드 지오코더 · 매매만 제공`}
+        {`기준일 ${dataAsOf ?? "-"} · 국토교통부 실거래가 공개시스템(공공데이터포털) · 위치: 브이월드 지오코더 · 매매 기준`}
         <br />거래가 없으면 가격을 짐작해서 채우지 않고 “기록 부족”으로 보여드려요.
       </p>
     </>}

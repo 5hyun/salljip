@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   output: "standalone",
+  // 공유 카드 이미지(OG)에 쓰는 한글 글꼴을 standalone 결과물에 같이 넣는다.
+  outputFileTracingIncludes: { "/s/[id]/opengraph-image": ["./assets/fonts/**"] },
   async rewrites() {
     const tradeRoutes = tradeApiInternalUrl
       ? [

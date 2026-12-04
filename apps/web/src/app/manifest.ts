@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "우리 살 집",
-    short_name: "우리 살 집",
+    name: "맘편한 우리집",
+    short_name: "맘편한 우리집",
     description: "실제 거래된 가격으로 보는 우리 동네 집값",
     start_url: "/",
     display: "standalone",
