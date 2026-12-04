@@ -1,0 +1,9 @@
+tempo:
+  retention: 168h
+  receivers:
+    otlp:
+      protocols:
+        grpc: { endpoint: "0.0.0.0:4317" }
+        http: { endpoint: "0.0.0.0:4318" }
+  resources: { requests: { cpu: 30m, memory: 128Mi }, limits: { cpu: "1", memory: 400Mi } }
+persistence: { enabled: true, size: 5Gi, storageClassName: local-path }

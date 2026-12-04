@@ -1,0 +1,77 @@
+# GitHub 쪽 정식 흐름: 테스트 → GHCR 이미지 → values 태그 갱신(deploy 브랜치) → ArgoCD.
+# 지금은 GitHub 인증이 없어 미니PC bare repo 훅(deploy/k8s/bootstrap/build-deploy.sh)이 같은 일을 한다.
+name: ci
+on:
+  push:
+    branches: [main, launch]
+  pull_request:
+permissions:
+  contents: write
+  packages: write
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REGISTRY: ghcr.io/5hyun
+jobs:
+  api-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - run: ./gradlew test --no-daemon
+        working-directory: apps/api
+  web-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci && npm run lint && npx tsc --noEmit -p . && npm run build
+        working-directory: apps/web
+        env: { NEXT_PUBLIC_API_BASE_URL: "", NEXT_PUBLIC_MAP_PROVIDER: none }
+  images:
+    needs: [api-test, web-test]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.t.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: t
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: apps/api
+          push: true
+          tags: ${{ env.REGISTRY }}/mompyeon-api:${{ steps.t.outputs.tag }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+      - uses: docker/build-push-action@v6
+        with:
+          context: apps/web
+          push: true
+          tags: ${{ env.REGISTRY }}/mompyeon-web:${{ steps.t.outputs.tag }}
+          build-args: |
+            NEXT_PUBLIC_API_BASE_URL=
+            API_INTERNAL_URL=http://mompyeon-api:8080
+            NEXT_PUBLIC_NAVER_MAP_CLIENT_ID=${{ vars.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+  bump:
+    needs: images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: deploy 브랜치에 이미지 태그 커밋
+        run: |
+          TAG=${{ needs.images.outputs.tag }}
+          git checkout -B deploy
+          sed -i -E "s/api: \{ tag: [^ ]+ \}/api: { tag: $TAG }/; s/web: \{ tag: [^ ]+ \}/web: { tag: $TAG }/" deploy/k8s/values-minipc.yaml
+          # GHCR 를 쓸 때는 values-minipc.yaml 의 image.registry 를 ghcr.io/5hyun 으로 바꾼다(RUNBOOK 참고)
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -am "deploy: $TAG"
+          git push -f origin deploy

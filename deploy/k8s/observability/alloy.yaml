@@ -1,0 +1,81 @@
+# Grafana Alloy: 파드 로그 → Loki, OTLP(4317/4318) 수신 → Tempo
+alloy:
+  resources: { requests: { cpu: 30m, memory: 96Mi }, limits: { cpu: 500m, memory: 256Mi } }
+  extraPorts:
+    - { name: otlp-grpc, port: 4317, targetPort: 4317, protocol: TCP }
+    - { name: otlp-http, port: 4318, targetPort: 4318, protocol: TCP }
+  mounts: { varlog: true }
+  configMap:
+    content: |
+      discovery.kubernetes "pods" {
+        role = "pod"
+      }
+      discovery.relabel "pods" {
+        targets = discovery.kubernetes.pods.targets
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label = "container"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app"]
+          target_label = "app"
+        }
+      }
+      discovery.relabel "files" {
+        targets = discovery.relabel.pods.output
+        rule {
+          source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+          separator = "/"
+          target_label = "__path__"
+          replacement = "/var/log/pods/*$1/*.log"
+        }
+      }
+      local.file_match "logs" {
+        path_targets = discovery.relabel.files.output
+      }
+      loki.source.file "pods" {
+        targets = local.file_match.logs.targets
+        forward_to = [loki.process.cri.receiver]
+      }
+      loki.process "cri" {
+        stage.cri {}
+        forward_to = [loki.write.default.receiver]
+      }
+      loki.write "default" {
+        endpoint {
+          url = "http://loki.observability.svc.cluster.local:3100/loki/api/v1/push"
+        }
+      }
+      otelcol.receiver.otlp "in" {
+        grpc {
+          endpoint = "0.0.0.0:4317"
+        }
+        http {
+          endpoint = "0.0.0.0:4318"
+        }
+        output {
+          traces = [otelcol.processor.batch.b.input]
+        }
+      }
+      otelcol.processor.batch "b" {
+        output {
+          traces = [otelcol.exporter.otlp.tempo.input]
+        }
+      }
+      otelcol.exporter.otlp "tempo" {
+        client {
+          endpoint = "tempo.observability.svc.cluster.local:4317"
+          tls {
+            insecure = true
+          }
+        }
+      }
+controller: { type: daemonset }

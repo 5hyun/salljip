@@ -1,0 +1,57 @@
+# 공통 기본값. 환경별 값(이미지 태그 등)은 deploy/k8s/values-minipc.yaml 에 둔다.
+image:
+  registry: k3d-mompyeon-registry.localhost:5050
+  api: { repository: mompyeon-api, tag: latest }
+  web: { repository: mompyeon-web, tag: latest }
+  pullPolicy: IfNotPresent
+
+secretName: mompyeon-secrets   # bootstrap 스크립트가 만든다. 레포에 값 없음.
+
+api:
+  replicas: 2
+  javaOpts: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+  resources:
+    requests: { cpu: 150m, memory: 450Mi }
+    limits: { cpu: "1", memory: 700Mi }
+  hpa: { enabled: true, min: 2, max: 3, cpu: 70 }
+  otel: { enabled: true }
+  extraEnv: {}
+
+worker:
+  enabled: true
+  replicas: 1
+  env:
+    INGEST_DAILY_REGIONS: "11350"
+  resources:
+    requests: { cpu: 100m, memory: 400Mi }
+    limits: { cpu: "1", memory: 700Mi }
+
+web:
+  replicas: 2
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 300Mi }
+
+postgis:
+  image: postgis/postgis:16-3.4-alpine
+  storage: 10Gi
+  database: housing_lab
+  user: housing_lab
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "2", memory: 1Gi }
+
+redis:
+  image: redis:7-alpine
+  maxmemory: 64mb
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { cpu: 200m, memory: 96Mi }
+
+ingress:
+  enabled: true
+  className: traefik
+
+publicBaseUrl: http://homeserver.lan:18800
+
+otelEndpoint: http://alloy.observability.svc.cluster.local:4318

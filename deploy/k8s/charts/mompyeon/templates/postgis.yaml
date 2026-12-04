@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mompyeon-postgis
+  labels: {{- include "mompyeon.labels" . | nindent 4 }}
+spec:
+  serviceName: mompyeon-postgis
+  replicas: 1
+  selector: { matchLabels: { app: mompyeon-postgis } }
+  template:
+    metadata:
+      labels: { app: mompyeon-postgis, app.kubernetes.io/part-of: mompyeon }
+    spec:
+      containers:
+        - name: postgis
+          image: {{ .Values.postgis.image }}
+          args: ["-c", "shared_buffers=192MB", "-c", "max_connections=60", "-c", "work_mem=8MB", "-c", "effective_cache_size=512MB"]
+          ports: [{ name: pg, containerPort: 5432 }]
+          env:
+            - { name: POSTGRES_DB, value: {{ .Values.postgis.database }} }
+            - { name: POSTGRES_USER, value: {{ .Values.postgis.user }} }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ .Values.secretName }}, key: POSTGRES_PASSWORD } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          resources: {{- toYaml .Values.postgis.resources | nindent 12 }}
+          readinessProbe:
+            exec: { command: ["sh", "-c", "pg_isready -U {{ .Values.postgis.user }} -d {{ .Values.postgis.database }}"] }
+            periodSeconds: 5
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources: { requests: { storage: {{ .Values.postgis.storage }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mompyeon-postgis
+spec:
+  selector: { app: mompyeon-postgis }
+  ports: [{ name: pg, port: 5432, targetPort: pg }]

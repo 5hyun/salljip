@@ -1,0 +1,30 @@
+admin:
+  existingSecret: grafana-admin
+  userKey: admin-user
+  passwordKey: admin-password
+service:
+  type: NodePort
+  nodePort: 30801
+persistence: { enabled: false }
+resources: { requests: { cpu: 30m, memory: 128Mi }, limits: { cpu: 500m, memory: 300Mi } }
+grafana.ini:
+  analytics: { check_for_updates: false, reporting_enabled: false }
+  users: { allow_sign_up: false }
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - { name: Prometheus, uid: prom, type: prometheus, url: "http://prometheus-server.observability.svc.cluster.local", isDefault: true }
+      - { name: Loki, uid: loki, type: loki, url: "http://loki.observability.svc.cluster.local:3100" }
+      - name: Tempo
+        uid: tempo
+        type: tempo
+        url: http://tempo.observability.svc.cluster.local:3100
+        jsonData: { tracesToLogsV2: { datasourceUid: loki } }
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - { name: mompyeon, folder: 맘편한 우리집, type: file, options: { path: /var/lib/grafana/dashboards/mompyeon } }
+dashboardsConfigMaps:
+  mompyeon: grafana-dashboards

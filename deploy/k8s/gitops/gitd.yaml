@@ -1,0 +1,33 @@
+# 클러스터 안 git 서버(읽기 전용). 미니PC ~/git 이 노드의 /git 으로 마운트되어 있다(k3d --volume).
+apiVersion: v1
+kind: Namespace
+metadata: { name: gitops }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: gitd, namespace: gitops }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: gitd } }
+  template:
+    metadata: { labels: { app: gitd } }
+    spec:
+      containers:
+        - name: gitd
+          image: alpine:3.20
+          command: ["sh", "-c", "apk add --no-cache git-daemon >/dev/null && git config --system --add safe.directory '*' && exec git daemon --reuseaddr --export-all --base-path=/git --informative-errors --verbose --user=nobody --group=nogroup /git"]
+          ports: [{ containerPort: 9418, name: git }]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 200m, memory: 96Mi }
+          volumeMounts: [{ name: git, mountPath: /git, readOnly: true }]
+      volumes:
+        - name: git
+          hostPath: { path: /git, type: Directory }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: gitd, namespace: gitops }
+spec:
+  selector: { app: gitd }
+  ports: [{ port: 9418, targetPort: git, name: git }]

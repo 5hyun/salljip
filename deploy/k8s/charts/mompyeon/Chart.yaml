@@ -1,0 +1,6 @@
+apiVersion: v2
+name: mompyeon
+description: 맘편한 우리집 (web + api + worker + postgis + redis)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

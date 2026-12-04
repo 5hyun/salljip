@@ -1,0 +1,17 @@
+# prometheus-community/prometheus: 서버 + kube-state-metrics + node-exporter 만, 7일 보관
+alertmanager: { enabled: false }
+prometheus-pushgateway: { enabled: false }
+prometheus-node-exporter:
+  enabled: true
+  resources: { requests: { cpu: 10m, memory: 24Mi }, limits: { cpu: 200m, memory: 64Mi } }
+  hostRootFsMount: { enabled: false }
+kube-state-metrics:
+  resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { cpu: 200m, memory: 96Mi } }
+configmapReload:
+  prometheus: { enabled: false }
+server:
+  retention: 7d
+  retentionSize: 4GB
+  global: { scrape_interval: 15s, evaluation_interval: 15s }
+  persistentVolume: { enabled: true, size: 5Gi, storageClass: local-path }
+  resources: { requests: { cpu: 100m, memory: 300Mi }, limits: { cpu: "1", memory: 700Mi } }

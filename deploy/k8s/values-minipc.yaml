@@ -1,0 +1,4 @@
+# 미니PC(k3d) 환경 값. image.*.tag 는 빌드 훅이 커밋마다 바꾼다(deploy 브랜치).
+image:
+  api: { tag: latest }
+  web: { tag: latest }

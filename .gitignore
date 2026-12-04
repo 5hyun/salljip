@@ -10,4 +10,5 @@ data/
 coverage/
 .playwright-cli/
 output/
-deploy/
+deploy/*
+!deploy/k8s/
