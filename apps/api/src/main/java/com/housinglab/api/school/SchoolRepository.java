@@ -35,7 +35,9 @@ public class SchoolRepository {
     double centerLat = (bounds.south() + bounds.north()) / 2;
     return jdbc.query(con -> {
       var ps = con.prepareStatement("""
-          SELECT id, name, level, founding_type, address, ST_Y(geom) AS lat, ST_X(geom) AS lng
+          SELECT id, name, level, founding_type, address, ST_Y(geom) AS lat, ST_X(geom) AS lng,
+                 EXISTS (SELECT 1 FROM school_programs p WHERE p.school_id = schools.id AND p.program_type = 'INNOVATION_FUTURE'
+                          AND p.source_url NOT LIKE 'https://example.invalid/%') AS innovation
             FROM schools
            WHERE geom && ST_MakeEnvelope(?, ?, ?, ?, 4326)
              AND level = ANY(?)
@@ -130,7 +132,13 @@ public class SchoolRepository {
   private static SchoolPin pin(ResultSet rs, int row) throws SQLException {
     return new SchoolPin(
         rs.getString("id"), rs.getString("name"), rs.getString("level"), rs.getString("founding_type"),
-        rs.getString("address"), rs.getDouble("lat"), rs.getDouble("lng"));
+        rs.getString("address"), rs.getDouble("lat"), rs.getDouble("lng"), hasColumn(rs, "innovation") && rs.getBoolean("innovation"));
+  }
+
+  private static boolean hasColumn(ResultSet rs, String name) throws SQLException {
+    var meta = rs.getMetaData();
+    for (int i = 1; i <= meta.getColumnCount(); i++) if (name.equalsIgnoreCase(meta.getColumnLabel(i))) return true;
+    return false;
   }
 
   private static boolean isUuid(String value) {

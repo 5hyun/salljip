@@ -29,7 +29,11 @@ public final class SchoolModels {
   /** 지도 핀 하나. 점수·순위 같은 평가 값은 두지 않는다. */
   public record SchoolPin(
       String id, String name, String level, String foundingType, String address,
-      double lat, double lng) {}
+      double lat, double lng, boolean innovation) {
+    public SchoolPin(String id, String name, String level, String foundingType, String address, double lat, double lng) {
+      this(id, name, level, foundingType, address, lat, lng, false);
+    }
+  }
 
   /** 건물에서 본 배정 가능 초등학교 하나. 공동통학구역이면 같은 건물에 여러 곳이 온다. */
   public record AssignedSchool(SchoolPin school, String zoneName, boolean sharedZone, int distanceMeters) {}

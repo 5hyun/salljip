@@ -134,14 +134,21 @@ public class TradeIngestionService {
         UUID tradeId = UUID.randomUUID();
         jdbc.update("""
             INSERT INTO trades(id, source_fingerprint, building_id, region_code, contract_date, floor,
-                               exclusive_area_m2, price_krw, trade_type, canceled_at, source_version, data_as_of)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'SALE', ?, 1, ?)""",
+                               exclusive_area_m2, price_krw, trade_type, canceled_at, source_version, data_as_of,
+                               monthly_rent_krw, deal_kind, registered_on, contract_kind)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)""",
             tradeId, fingerprint, buildingId, regionCode, record.contractDate(), record.floor(),
-            record.areaM2(), record.priceKrw(), canceledAt, now);
+            record.areaM2(), record.priceKrw(), record.tradeType(), canceledAt, now,
+            record.monthlyRentKrw(), record.dealKind(), record.registeredOn(), record.contractKind());
         jdbc.update("INSERT INTO trade_versions(trade_id, version, observed_at, operation, raw_id) VALUES (?, 1, ?, 'INSERT', ?)",
             tradeId, now, rawId);
         inserted++;
-      } else if ((boolean) existing.getFirst()[1] != record.canceled()) {
+      } else if (record.registeredOn() != null) {
+        // 등기일은 신고 뒤에 채워지므로 다시 받을 때 비어 있던 값만 채운다(버전은 올리지 않는 부가 정보).
+        jdbc.update("UPDATE trades SET registered_on = ? WHERE id = ? AND registered_on IS NULL",
+            record.registeredOn(), existing.getFirst()[0]);
+      }
+      if (!existing.isEmpty() && (boolean) existing.getFirst()[1] != record.canceled()) {
         UUID tradeId = (UUID) existing.getFirst()[0];
         int version = (int) existing.getFirst()[2] + 1;
         jdbc.update("UPDATE trades SET canceled_at = ?, source_version = ?, data_as_of = ? WHERE id = ?",
@@ -193,7 +200,7 @@ public class TradeIngestionService {
 
   /** 연립다세대 API는 houseType으로 연립/다세대를 구분해 준다. */
   static String propertyType(TradeRecord record) {
-    if (record.type() != PropertyType.RH) return record.type().name();
+    if (record.type() != PropertyType.RH) return record.type().buildingType().name();
     if ("연립".equals(record.houseType())) return "ROW";
     if ("다세대".equals(record.houseType())) return "MULTI";
     return "RH";

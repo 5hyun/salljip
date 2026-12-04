@@ -36,5 +36,27 @@ public final class HistoricalSearchModels {
       String nextCursor,
       String calculationVersion,
       Distribution distribution) {}
-  public record Distribution(int total, int increased, int decreased, BigDecimal medianChangePercent) {}
+  /**
+   * 후보 전체(표시 개수 제한과 무관)의 변화율 분포. buckets 는 고정 구간별 단지 수, noComparison 은 요즘 거래가 없어 비교 못 한 곳.
+   * 가장 많이 오른 곳만 보여 주지 않도록 화면은 이 분포를 함께 그린다.
+   */
+  public record Distribution(int total, int increased, int decreased, BigDecimal medianChangePercent,
+      List<Bucket> buckets, int noComparison, int comparedCount) {}
+
+  /** [fromPercent, toPercent) 구간. 끝 구간은 null 로 열려 있다. */
+  public record Bucket(Integer fromPercent, Integer toPercent, int count) {}
+
+  static final int[] BUCKET_EDGES = {-20, -10, 0, 10, 20, 40, 70};
+
+  public static List<Bucket> buckets(List<BigDecimal> changes) {
+    var result = new java.util.ArrayList<Bucket>();
+    for (int i = 0; i <= BUCKET_EDGES.length; i++) {
+      Integer from = i == 0 ? null : BUCKET_EDGES[i - 1];
+      Integer to = i == BUCKET_EDGES.length ? null : BUCKET_EDGES[i];
+      int count = (int) changes.stream().filter(c -> (from == null || c.compareTo(BigDecimal.valueOf(from)) >= 0)
+          && (to == null || c.compareTo(BigDecimal.valueOf(to)) < 0)).count();
+      result.add(new Bucket(from, to, count));
+    }
+    return result;
+  }
 }

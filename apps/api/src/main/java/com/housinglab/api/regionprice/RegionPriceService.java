@@ -29,9 +29,12 @@ public class RegionPriceService {
   private final RebStatsClient client;
   private final RegionPriceRepository repository;
   private final boolean enabled;
+  private final com.housinglab.api.common.AppRole appRole;
 
   public RegionPriceService(RebStatsClient client, RegionPriceRepository repository,
+      com.housinglab.api.common.AppRole appRole,
       @Value("${housing-lab.reb.sync-enabled:true}") boolean enabled) {
+    this.appRole = appRole;
     this.client = client;
     this.repository = repository;
     this.enabled = enabled;
@@ -40,13 +43,13 @@ public class RegionPriceService {
   /** 처음 켤 때 표가 비어 있으면 한 번 받아 둔다(부팅을 막지 않게 별도 스레드). */
   @EventListener(ApplicationReadyEvent.class)
   void warmUp() {
-    if (!enabled || !client.configured() || !repository.isEmpty()) return;
+    if (!enabled || !appRole.runsJobs() || !client.configured() || !repository.isEmpty()) return;
     Thread.ofVirtual().name("region-price-warmup").start(this::syncQuietly);
   }
 
   @Scheduled(cron = "${housing-lab.reb.sync-cron:0 40 6 * * *}", zone = "Asia/Seoul")
   void scheduled() {
-    if (enabled && client.configured()) syncQuietly();
+    if (enabled && appRole.runsJobs() && client.configured()) syncQuietly();
   }
 
   void syncQuietly() {

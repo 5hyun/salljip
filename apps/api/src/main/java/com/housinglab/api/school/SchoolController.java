@@ -47,9 +47,20 @@ public class SchoolController {
 
   /** 범위 안의 초등학교 핀. 중·고 데이터도 적재돼 있지만 지금은 초등학교만 보여준다. */
   @GetMapping({"/api/v1/schools", "/api/schools"})
-  SchoolsResponse schools(@RequestParam String bbox) {
+  SchoolsResponse schools(@RequestParam String bbox, @RequestParam(required = false) String levels) {
     var bounds = parseBounds(bbox);
+    // 지도는 초등학교만(기본). 단지 상세의 '걸어서 갈 수 있는 학교'는 levels=ELEMENTARY,MIDDLE,HIGH 로 부른다.
     var selected = EnumSet.of(SchoolLevel.ELEMENTARY);
+    if (levels != null && !levels.isBlank()) {
+      selected = EnumSet.noneOf(SchoolLevel.class);
+      for (String level : levels.split(",")) {
+        try {
+          selected.add(SchoolLevel.valueOf(level.trim().toUpperCase(java.util.Locale.ROOT)));
+        } catch (IllegalArgumentException e) {
+          throw new IllegalArgumentException("levels는 ELEMENTARY, MIDDLE, HIGH 중에서 골라 주세요.");
+        }
+      }
+    }
     String asOf = dataAsOf();
     if (bounds.width() > MAX_WIDTH_DEGREES || bounds.height() > MAX_HEIGHT_DEGREES) {
       return new SchoolsResponse(List.of(), true, false, asOf, SOURCE);

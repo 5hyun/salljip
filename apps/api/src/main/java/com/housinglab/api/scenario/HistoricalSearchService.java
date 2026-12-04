@@ -62,7 +62,8 @@ public class HistoricalSearchService {
         candidates.size(),
         (int) changes.stream().filter(value -> value.signum() > 0).count(),
         (int) changes.stream().filter(value -> value.signum() < 0).count(),
-        changes.isEmpty() ? BigDecimal.ZERO : changes.get(changes.size() / 2));
+        changes.isEmpty() ? BigDecimal.ZERO : changes.get(changes.size() / 2),
+        HistoricalSearchModels.buckets(changes), candidates.size() - changes.size(), changes.size());
     var warnings = new ArrayList<String>();
     warnings.add("국토교통부 신고 실거래 관측치입니다. 당시 매물 존재나 대출 승인을 보장하지 않습니다.");
     if (candidates.size() > limited.size()) warnings.add("조건에 맞는 " + candidates.size() + "곳 중 " + limited.size() + "곳만 표시합니다.");

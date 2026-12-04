@@ -24,7 +24,17 @@ public record TradeRecord(
     Integer floor,
     Integer builtYear,
     LocalDate canceledOn,
-    boolean canceled) {
+    boolean canceled,
+    /** SALE / JEONSE / MONTHLY */
+    String tradeType,
+    /** 월세(전세·매매는 0). 전월세의 price_krw 는 보증금 */
+    long monthlyRentKrw,
+    /** 매매: 중개거래 / 직거래 */
+    String dealKind,
+    /** 매매: 등기일 */
+    LocalDate registeredOn,
+    /** 전월세: 신규 / 갱신 */
+    String contractKind) {
 
   private static final DateTimeFormatter CANCEL_DAY = DateTimeFormatter.ofPattern("yy.MM.dd");
 
@@ -34,6 +44,9 @@ public record TradeRecord(
     String name = item.getOrDefault(type.nameField(), "");
     if (name.isBlank()) name = (umd + " " + jibun).trim();
     boolean canceled = "O".equalsIgnoreCase(item.getOrDefault("cdealType", ""));
+    long monthlyRent = type.rent() ? money(item.get("monthlyRent")) : 0L;
+    long price = type.rent() ? money(item.get("deposit")) : money(item.get("dealAmount"));
+    String tradeType = !type.rent() ? "SALE" : monthlyRent > 0 ? "MONTHLY" : "JEONSE";
     return new TradeRecord(
         type,
         blankToNull(item.get("houseType")),
@@ -43,20 +56,32 @@ public record TradeRecord(
         name,
         roadAddress(item),
         new BigDecimal(item.get("excluUseAr")),
-        Long.parseLong(item.get("dealAmount").replace(",", "").trim()) * 10_000L,
+        price,
         LocalDate.of(
             Integer.parseInt(item.get("dealYear")), Integer.parseInt(item.get("dealMonth")), Integer.parseInt(item.get("dealDay"))),
         parseInt(item.get("floor")),
         parseInt(item.get("buildYear")),
         canceled ? parseCancelDay(item.get("cdealDay")) : null,
-        canceled);
+        canceled,
+        tradeType,
+        monthlyRent,
+        type.rent() ? null : blankToNull(item.get("dealingGbn")),
+        type.rent() ? null : parseCancelDay(item.get("rgstDate")),
+        type.rent() ? blankToNull(item.get("contractType")) : null);
+  }
+
+  /** "40,000"(만원) → 원. 비어 있으면 0. */
+  static long money(String value) {
+    if (value == null || value.isBlank()) return 0L;
+    return Long.parseLong(value.replace(",", "").trim()) * 10_000L;
   }
 
   /** 같은 건물로 묶는 키. 아파트는 국토부 단지 일련번호, 나머지는 유형+법정동+지번. */
   public String buildingKey(String aptSeq) {
-    if (type == PropertyType.APT && aptSeq != null && !aptSeq.isBlank()) return "APT:" + aptSeq;
-    if (jibun == null) return type + ":" + regionCode + ":" + umdName + ":?:" + name;
-    return type + ":" + regionCode + ":" + umdName + ":" + jibun;
+    var bt = type.buildingType();
+    if (bt == PropertyType.APT && aptSeq != null && !aptSeq.isBlank()) return "APT:" + aptSeq;
+    if (jibun == null) return bt + ":" + regionCode + ":" + umdName + ":?:" + name;
+    return bt + ":" + regionCode + ":" + umdName + ":" + jibun;
   }
 
   /**
@@ -65,7 +90,8 @@ public record TradeRecord(
    */
   public String fingerprint(String buildingKey, int occurrence) {
     String base = String.join("|", buildingKey, areaM2.stripTrailingZeros().toPlainString(), String.valueOf(priceKrw),
-        contractDate.toString(), String.valueOf(floor), String.valueOf(occurrence));
+        contractDate.toString(), String.valueOf(floor), String.valueOf(occurrence))
+        + (type.rent() ? "|" + monthlyRentKrw + "|" + contractKind : "");
     return type.datasetId() + ":" + sha256(base).substring(0, 40);
   }
 

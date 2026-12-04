@@ -48,6 +48,76 @@ public final class SourceParsers {
     return rules;
   }
 
+  // ---------------------------------------------------------------- 한국주택금융공사 디딤돌대출 금리
+
+  public static final String NHUF_DIDIMDOL_PAGE = "https://nhuf.molit.go.kr/FP/FP05/FP0503/FP05030101.jsp";
+
+  /**
+   * apis.data.go.kr/B551408/didimdol-loan-rate/didimdol-info 응답(applyDy, interest_{10,15,20,30}y_{2000,4000,6000}).
+   * API 소득 구간(2천·4천·6천만원 이하)이 현재 공시 구간(7천·8천5백만원)과 다를 수 있어 메모를 남기고 draft 로만 넣는다.
+   */
+  public static List<LoanRule> hfDidimdolRates(JsonNode root) {
+    var items = new ArrayList<JsonNode>();
+    collect(root, "applyDy", items);
+    if (items.isEmpty()) throw new IllegalArgumentException("디딤돌 응답에 금리 항목(applyDy)이 없습니다.");
+    JsonNode latest = items.stream().max((a, b) -> text(a, "applyDy").compareTo(text(b, "applyDy"))).orElseThrow();
+    var applied = LocalDate.parse(text(latest, "applyDy").replace("-", ""), DateTimeFormatter.BASIC_ISO_DATE);
+    var rules = new ArrayList<LoanRule>();
+    long[][] bands = {{0, 20_000_000L}, {20_000_000L, 40_000_000L}, {40_000_000L, 60_000_000L}};
+    String[] suffix = {"2000", "4000", "6000"};
+    for (int maturity : new int[] {10, 15, 20, 30}) {
+      for (int b = 0; b < bands.length; b++) {
+        String raw = text(latest, "interest_" + maturity + "y_" + suffix[b]);
+        if (raw.isBlank()) continue;
+        var value = new BigDecimal(raw.trim()).stripTrailingZeros();
+        LoanRuleCsv.validate(Item.RATE_BASE, value, null);
+        Map<String, String> cond = new TreeMap<>();
+        cond.put("maturity", String.valueOf(maturity));
+        cond.put("income_max", String.valueOf(bands[b][1]));
+        if (bands[b][0] > 0) cond.put("income_min_excl", String.valueOf(bands[b][0]));
+        rules.add(draft(Product.DIDIMDOL, Item.RATE_BASE, value, null, cond, applied, NHUF_DIDIMDOL_PAGE, applied,
+            "HF 오픈API(디딤돌대출금리정보) 금리적용일 " + applied + " · " + maturity + "년 · 소득 " + suffix[b]
+                + "만원 이하. API 소득 구간이 현재 공시 구간과 다를 수 있어 원문과 맞춰 본 뒤 승인"));
+      }
+    }
+    return rules;
+  }
+
+  // ---------------------------------------------------------------- 한국주택금융공사 보금자리론 금리안내 페이지(표)
+
+  static final java.util.regex.Pattern DISCLOSED = java.util.regex.Pattern.compile("공시일\\s*:?\\s*(\\d{4})년\\s*(\\d{1,2})월\\s*(\\d{1,2})일");
+  static final java.util.regex.Pattern RATE = java.util.regex.Pattern.compile("^\\d{1,2}\\.\\d{1,2}$");
+
+  /**
+   * 금리안내 페이지 텍스트(PageText.fromHtml 결과)에서 가장 최근 공시의 "u-보금자리론" 만기별 금리 6개(10·15·20·30·40·50년)를 읽는다.
+   * 표 모양이 바뀌어 6개를 못 읽으면 예외 → 수집기는 "페이지 구조 변경" 알림만 남기고 값은 넣지 않는다.
+   */
+  public static List<LoanRule> hfRateTable(String text) {
+    var dm = DISCLOSED.matcher(text);
+    if (!dm.find()) throw new IllegalArgumentException("공시일을 찾지 못했습니다.");
+    var disclosed = LocalDate.of(Integer.parseInt(dm.group(1)), Integer.parseInt(dm.group(2)), Integer.parseInt(dm.group(3)));
+    String after = text.substring(dm.end());
+    int row = after.indexOf("u-보금자리론");
+    if (row < 0) throw new IllegalArgumentException("u-보금자리론 줄을 찾지 못했습니다.");
+    var values = new ArrayList<BigDecimal>();
+    for (String token : after.substring(row + "u-보금자리론".length()).split("[\\s|]+")) {
+      if (token.isBlank()) continue;
+      if (!RATE.matcher(token).matches()) break;
+      values.add(new BigDecimal(token).stripTrailingZeros());
+      if (values.size() == 6) break;
+    }
+    if (values.size() != 6) throw new IllegalArgumentException("만기별 금리 6개를 읽지 못했습니다(" + values.size() + "개).");
+    int[] maturities = {10, 15, 20, 30, 40, 50};
+    var rules = new ArrayList<LoanRule>();
+    for (int i = 0; i < 6; i++) {
+      LoanRuleCsv.validate(Item.RATE_BASE, values.get(i), null);
+      Map<String, String> cond = new TreeMap<>(Map.of("maturity", String.valueOf(maturities[i])));
+      rules.add(draft(Product.BOGEUMJARI, Item.RATE_BASE, values.get(i), null, cond, disclosed, HF_RATE_PAGE, disclosed,
+          "HF 금리안내 페이지 표(u-보금자리론) 공시일 " + disclosed + " · " + maturities[i] + "년. 페이지에서 읽은 값이라 원문과 맞춰 본 뒤 승인"));
+    }
+    return rules;
+  }
+
   // ---------------------------------------------------------------- 금융감독원 금융상품한눈에 주택담보대출
 
   static final Map<String, String> BANKS = new LinkedHashMap<>();

@@ -17,7 +17,9 @@ public class WebConfig implements WebMvcConfigurer {
   public void addCorsMappings(CorsRegistry registry) {
     registry.addMapping("/api/**")
         .allowedOrigins(allowedOrigins)
-        .allowedMethods("GET", "POST", "OPTIONS")
-        .allowedHeaders("*");
+        .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+        .allowedHeaders("*")
+        // 로그인 세션 쿠키(mp_session)를 개발 환경의 다른 포트 요청에도 보내기 위해
+        .allowCredentials(true);
   }
 }

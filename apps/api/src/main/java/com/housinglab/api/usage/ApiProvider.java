@@ -10,7 +10,9 @@ public enum ApiProvider {
   HF_ULOAN_RATE("주택금융공사 u-보금자리론 금리", "https://www.data.go.kr"),
   FINLIFE("금감원 금융상품한눈에", "https://finlife.fss.or.kr"),
   OPENAI("OpenAI(대출 규정 후보 추출)", "https://platform.openai.com/usage"),
-  REB_RONE("한국부동산원 R-ONE 부동산통계", "https://www.reb.or.kr/r-one/");
+  REB_RONE("한국부동산원 R-ONE 부동산통계", "https://www.reb.or.kr/r-one/"),
+  ECOS("한국은행 ECOS", "https://ecos.bok.or.kr/api/"),
+  HF_DIDIMDOL_RATE("주택금융공사 디딤돌 금리", "https://www.data.go.kr");
 
   private final String label;
   private final String consoleUrl;

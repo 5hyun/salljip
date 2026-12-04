@@ -40,6 +40,7 @@ public class LoanSourceCollector {
   private final LoanAlertNotifier notifier;
   private final ApiUsageRecorder usage;
   private final boolean scheduled;
+  private final com.housinglab.api.common.AppRole appRole;
   private final String userAgent;
   private final String dataGoKrKey;
   private final String finlifeKey;
@@ -48,6 +49,7 @@ public class LoanSourceCollector {
 
   public LoanSourceCollector(LoanSourceRepository sources, LoanRuleRepository rules, LlmRuleExtractor llm, LoanAlertNotifier notifier,
       ApiUsageRecorder usage,
+      com.housinglab.api.common.AppRole appRole,
       @Value("${housing-lab.loan.collect.enabled:false}") boolean scheduled,
       @Value("${housing-lab.loan.user-agent:salljip-loan-monitor/1.0}") String userAgent,
       @Value("${housing-lab.data-go-kr.api-key:}") String dataGoKrKey,
@@ -58,6 +60,7 @@ public class LoanSourceCollector {
     this.notifier = notifier;
     this.usage = usage;
     this.scheduled = scheduled;
+    this.appRole = appRole;
     this.userAgent = userAgent;
     this.dataGoKrKey = dataGoKrKey.trim();
     this.finlifeKey = finlifeKey.trim();
@@ -67,7 +70,7 @@ public class LoanSourceCollector {
 
   @Scheduled(cron = "${housing-lab.loan.collect.cron:0 15 * * * *}", zone = "Asia/Seoul")
   void scheduledRun() {
-    if (!scheduled) return;
+    if (!scheduled || !appRole.runsJobs()) return;
     collectDue();
   }
 
@@ -129,12 +132,28 @@ public class LoanSourceCollector {
       int rejected = 0;
       if (source.kind().equals("API") && changed) {
         var root = LoanRuleRepository.JSON.readTree(raw);
-        var drafts = source.parser().equals("HF_ULOAN_RATE") ? SourceParsers.hfUloanRates(root) : SourceParsers.fssMortgageRates(root);
+        var drafts = switch (source.parser()) {
+          case "HF_ULOAN_RATE" -> SourceParsers.hfUloanRates(root);
+          case "HF_DIDIMDOL_RATE" -> SourceParsers.hfDidimdolRates(root);
+          default -> SourceParsers.fssMortgageRates(root);
+        };
         for (var draft : drafts) {
           boolean same = rules.approvedSameKey(draft).stream().anyMatch(a -> equalValue(a, draft));
           if (!same && rules.insertDraft(draft, "API", null, snapshotId)) created++;
         }
-      } else if (source.kind().equals("PAGE") && changed && previous.isPresent()) {
+      } else if (source.kind().equals("PAGE") && changed && source.id().equals("HF_RATE_PAGE")) {
+        // 금리 표는 정해진 규칙으로 읽어 draft 로만 넣는다(사람 승인 대기열).
+        try {
+          for (var draft : SourceParsers.hfRateTable(text)) {
+            boolean same = rules.approvedSameKey(draft).stream().anyMatch(a -> equalValue(a, draft));
+            if (!same && rules.insertDraft(draft, "SCRAPE", null, snapshotId)) created++;
+          }
+          sources.resolveAlerts("STRUCTURE_CHANGED", source.id());
+        } catch (IllegalArgumentException e) {
+          sources.openAlert("STRUCTURE_CHANGED", source.id(), "보금자리론 금리 표를 읽지 못했어요: " + e.getMessage() + " 값은 넣지 않았어요.");
+        }
+      }
+      if (source.kind().equals("PAGE") && changed && previous.isPresent()) {
         String head = diff == null ? "" : diff.lines().limit(15).reduce((a, b) -> a + "\n" + b).orElse("");
         sources.openAlert("SOURCE_CHANGED", source.id(), source.name() + " 내용이 바뀌었어요.\n" + head);
         if (llm.enabled() && RuleExtraction.relevant(diff)) {
@@ -190,6 +209,8 @@ public class LoanSourceCollector {
 
   String requestUrl(LoanSourceRepository.Source source) {
     return switch (source.parser()) {
+      case "HF_DIDIMDOL_RATE" -> dataGoKrKey.isEmpty() ? null
+          : source.url() + "?serviceKey=" + URLEncoder.encode(dataGoKrKey, StandardCharsets.UTF_8) + "&pageNo=1&numOfRows=100&dataType=JSON";
       case "HF_ULOAN_RATE" -> dataGoKrKey.isEmpty() ? null
           : source.url() + "?serviceKey=" + URLEncoder.encode(dataGoKrKey, StandardCharsets.UTF_8) + "&pageNo=1&numOfRows=100&dataType=JSON";
       case "FSS_MORTGAGE" -> finlifeKey.isEmpty() ? null
@@ -249,7 +270,11 @@ public class LoanSourceCollector {
   }
 
   static ApiProvider provider(LoanSourceRepository.Source source) {
-    return source.parser().equals("FSS_MORTGAGE") ? ApiProvider.FINLIFE : ApiProvider.HF_ULOAN_RATE;
+    return switch (source.parser()) {
+      case "FSS_MORTGAGE" -> ApiProvider.FINLIFE;
+      case "HF_DIDIMDOL_RATE" -> ApiProvider.HF_DIDIMDOL_RATE;
+      default -> ApiProvider.HF_ULOAN_RATE;
+    };
   }
 
   Outcome skip(LoanSourceRepository.Source source, String status, String message) {

@@ -18,6 +18,8 @@ public class LoanService {
   static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
   private final LoanRuleRepository repository;
   private final int keepDays;
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private com.housinglab.api.common.AppRole appRole;
 
   public LoanService(LoanRuleRepository repository, @Value("${housing-lab.loan.run-keep-days:90}") int keepDays) {
     this.repository = repository;
@@ -76,6 +78,7 @@ public class LoanService {
 
   @Scheduled(cron = "0 30 4 * * *", zone = "Asia/Seoul")
   void purgeExpiredRuns() {
+    if (appRole != null && !appRole.runsJobs()) return;
     repository.purgeExpiredRuns();
   }
 

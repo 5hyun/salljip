@@ -99,7 +99,7 @@ class SchoolControllerTest {
     var repo = new FakeRepository();
     repo.data.add(pin("상계", "ELEMENTARY", 127.06, 37.66));
     repo.data.add(pin("강남", "ELEMENTARY", 127.03, 37.50));
-    var response = new SchoolController(repo, null).schools(NOWON);
+    var response = new SchoolController(repo, null).schools(NOWON, null);
 
     assertThat(response.schools()).extracting(SchoolPin::id).containsExactly("상계");
     assertThat(response.zoomInRequired()).isFalse();
@@ -115,14 +115,14 @@ class SchoolControllerTest {
     repo.data.add(pin("중1", "MIDDLE", 127.07, 37.66));
     repo.data.add(pin("고1", "HIGH", 127.08, 37.66));
 
-    assertThat(new SchoolController(repo, null).schools(NOWON).schools()).extracting(SchoolPin::id).containsExactly("초1");
+    assertThat(new SchoolController(repo, null).schools(NOWON, null).schools()).extracting(SchoolPin::id).containsExactly("초1");
   }
 
   @Test
   void capsResultsAt500AndFlagsLimited() {
     var repo = new FakeRepository();
     for (int i = 0; i < 620; i++) repo.data.add(pin("s" + i, "ELEMENTARY", 127.05 + i * 0.00005, 37.65));
-    var response = new SchoolController(repo, null).schools(NOWON);
+    var response = new SchoolController(repo, null).schools(NOWON, null);
 
     assertThat(repo.lastLimit).isEqualTo(501);
     assertThat(response.schools()).hasSize(500);
@@ -133,7 +133,7 @@ class SchoolControllerTest {
   void exactly500IsNotLimited() {
     var repo = new FakeRepository();
     for (int i = 0; i < 500; i++) repo.data.add(pin("s" + i, "ELEMENTARY", 127.05 + i * 0.00005, 37.65));
-    var response = new SchoolController(repo, null).schools(NOWON);
+    var response = new SchoolController(repo, null).schools(NOWON, null);
 
     assertThat(response.schools()).hasSize(500);
     assertThat(response.limited()).isFalse();
@@ -144,7 +144,7 @@ class SchoolControllerTest {
     var repo = new FakeRepository();
     repo.data.add(pin("상계", "ELEMENTARY", 127.06, 37.66));
     // 서울 전체(약 0.43 x 0.31도)보다 넓은 범위
-    var response = new SchoolController(repo, null).schools("126.5,37.3,127.4,37.8");
+    var response = new SchoolController(repo, null).schools("126.5,37.3,127.4,37.8", null);
 
     assertThat(response.zoomInRequired()).isTrue();
     assertThat(response.schools()).isEmpty();
@@ -155,7 +155,7 @@ class SchoolControllerTest {
   void seoulSizedBboxIsStillAllowed() {
     var repo = new FakeRepository();
     repo.data.add(pin("상계", "ELEMENTARY", 127.06, 37.66));
-    var response = new SchoolController(repo, null).schools("126.76,37.41,127.19,37.72");
+    var response = new SchoolController(repo, null).schools("126.76,37.41,127.19,37.72", null);
 
     assertThat(response.zoomInRequired()).isFalse();
     assertThat(response.schools()).hasSize(1);
@@ -164,9 +164,9 @@ class SchoolControllerTest {
   @Test
   void rejectsMalformedInput() {
     var controller = new SchoolController(new FakeRepository(), null);
-    assertThatThrownBy(() -> controller.schools("127,37,128")).isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> controller.schools("a,b,c,d")).isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> controller.schools("127.1,37.6,127.0,37.7")).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> controller.schools("127,37,128", null)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> controller.schools("a,b,c,d", null)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> controller.schools("127.1,37.6,127.0,37.7", null)).isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test

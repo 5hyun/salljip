@@ -28,6 +28,12 @@ class MapControllerTest {
     }
 
     @Override
+    public Map<String, BuildingSales> latestTrades(
+        String regionCode, String tradeType, BigDecimal areaMin, BigDecimal areaMax, long priceMin, long priceMax) {
+      return "SALE".equals(tradeType) ? latestSales(regionCode, areaMin, areaMax, priceMin, priceMax) : Map.of();
+    }
+
+    @Override
     public Map<String, BuildingSales> latestSales(
         String regionCode, BigDecimal areaMin, BigDecimal areaMax, long priceMin, long priceMax) {
       var latest = trade("t2", SANGGYE, "2026-10-03", 735_000_000L);
@@ -43,7 +49,8 @@ class MapControllerTest {
     }
   }
 
-  private final MapController controller = new MapController(new FakeCatalog());
+  private final MapController controller = new MapController(new FakeCatalog(),
+      new com.housinglab.api.config.JsonCache(new org.springframework.cache.support.NoOpCacheManager()));
 
   @Test
   void returnsRealSaleListingsWithLatestAndPreviousTrade() {
