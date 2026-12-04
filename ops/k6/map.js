@@ -9,6 +9,7 @@ const BASE = __ENV.BASE || 'http://homeserver.lan:18800';
 const errors = new Rate('app_errors');
 const mapLatency = new Trend('map_bbox_ms', true);
 
+const SEARCH = ['상계', '중계', '하계', '공릉', '월계', '노원', '주공', '롯데'];
 const short = (__ENV.DURATION || 'normal') === 'short';
 export const options = {
   scenarios: {
@@ -26,6 +27,9 @@ export const options = {
     'http_req_duration{kind:api}': ['p(95)<800'],
     'http_req_duration{kind:page}': ['p(95)<1500'],
     app_errors: ['rate<0.01'],
+    'http_req_duration{name:map_bbox}': ['p(95)<1500'],
+    'http_req_duration{name:complex}': ['p(95)<1000'],
+    'http_req_duration{name:search}': ['p(95)<500'],
   },
   summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
 };
@@ -59,9 +63,18 @@ export default function (data) {
     errors.add(!check(r, { 'map 200': (x) => x.status === 200 }));
   });
   sleep(0.5);
+  group('search', () => {
+    const q = SEARCH[Math.floor(Math.random() * SEARCH.length)];
+    const r = http.get(`${BASE}/api/v1/search?q=${encodeURIComponent(q)}`, { tags: { kind: 'api', name: 'search' } });
+    errors.add(!check(r, { 'search 200': (x) => x.status === 200 }));
+  });
   group('detail', () => {
-    const r = http.get(`${BASE}/api/v1/trades?buildingId=${id}&transactionType=SALE`, { tags: { kind: 'api', name: 'trades' } });
-    errors.add(!check(r, { 'trades 200': (x) => x.status === 200 }));
+    const c = http.get(`${BASE}/api/v1/complexes/${id}`, { tags: { kind: 'api', name: 'complex' } });
+    errors.add(!check(c, { 'complex 200': (x) => x.status === 200 }));
+    const t = http.get(`${BASE}/api/v1/complexes/${id}/trades?page=0&size=10`, { tags: { kind: 'api', name: 'complex_trades' } });
+    errors.add(!check(t, { 'complex trades 200': (x) => x.status === 200 }));
+    const g = http.get(`${BASE}/api/v1/complexes/${id}/series?period=3y`, { tags: { kind: 'api', name: 'complex_series' } });
+    errors.add(!check(g, { 'series 200': (x) => x.status === 200 }));
     const s = http.get(`${BASE}/api/v1/region-prices?regionCode=11350`, { tags: { kind: 'api', name: 'region_price' } });
     errors.add(!check(s, { 'region 200': (x) => x.status === 200 }));
   });

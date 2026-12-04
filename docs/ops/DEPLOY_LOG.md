@@ -5,3 +5,6 @@
 - 14:33 관측 스택 설치(prometheus/loki/tempo/alloy/grafana). alloy 설정 문법 오류 1번 수정.
 - 14:43 gitd safe.directory(--system) 수정 후 ArgoCD Synced. 14:45 PostGIS 시드(pg_dump 40.8MB → 11s 복원). 14:48 첫 배포 정상(web/api 200).
 - 14:50 k6 기준 측정(캐시 전). HPA 2→3 확장 확인.
+- 14:54~15:07 무중단 배포 시험 2회(에러 0.02%, 0.06% — 홈 타임아웃만), 파드 강제 종료 복구(api 31.7s, web 3.4s). web preStop 12초로 수정.
+- 15:08 부모 에이전트의 launch(0d9ff7c, Redis 캐시·신규 API) 위에 web 드레인 커밋 → 8b71137 배포.
+- 15:10~15:18 k6 캐시 후 측정 2회: API p95 273ms → 190ms, 적중률 84.6% → 99.7%, 에러 0%. 결과 docs/ops/RESULTS.md.
