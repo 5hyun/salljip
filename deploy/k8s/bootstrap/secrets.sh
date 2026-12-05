@@ -12,7 +12,7 @@ existing() { kubectl -n $NS get secret mompyeon-secrets -o "jsonpath={.data.$1}"
 gen() { head -c 32 /dev/urandom | base64 | tr -d '/+=' | head -c 32; }
 declare -A V
 for k in POSTGRES_PASSWORD ADMIN_TOKEN SESSION_SECRET; do V[$k]="$(existing $k)"; [ -n "${V[$k]}" ] || V[$k]="$(gen)"; done
-MOLIT="$(get MOLIT_API_KEY $OLD_ENV)"
+MOLIT="$(get MOLIT_API_KEY $EXTRA_ENV)"; [ -n "$MOLIT" ] || MOLIT="$(get MOLIT_API_KEY $OLD_ENV)"   # extra.env 값이 있으면 우선
 V[MOLIT_API_KEY]="$MOLIT"
 V[DATA_GO_KR_API_KEY]="$(get DATA_GO_KR_API_KEY $EXTRA_ENV)"; [ -n "${V[DATA_GO_KR_API_KEY]}" ] || V[DATA_GO_KR_API_KEY]="$MOLIT"
 V[VWORLD_API_KEY]="$(get VWORLD_API_KEY $OLD_ENV)"

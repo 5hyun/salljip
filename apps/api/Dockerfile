@@ -15,4 +15,5 @@ COPY --from=build /app/build/libs/*.jar app.jar
 USER app
 EXPOSE 8080
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]
+# 컨테이너 args(예: 일회성 수집 --housing-lab.ingest.region=...)도 앱에 넘긴다.
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar \"$@\"", "--"]
