@@ -22,8 +22,9 @@ worker:
   replicas: 1
   env:
     INGEST_DAILY_REGIONS: "11350"
-    # 대출 금리·규정 출처 확인(매시 15분, 출처마다 interval_hours 지키고 값은 승인 대기열로만)
+    # 대출 금리·규정 출처 확인(하루 1번 06:15, 값은 승인 대기열로만)
     LOAN_COLLECT_ENABLED: "true"
+    LOAN_COLLECT_CRON: "0 15 6 * * *"
   resources:
     requests: { cpu: 100m, memory: 400Mi }
     limits: { cpu: "1", memory: 700Mi }

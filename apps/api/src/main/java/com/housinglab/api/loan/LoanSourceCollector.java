@@ -68,7 +68,7 @@ public class LoanSourceCollector {
 
   public boolean scheduledEnabled() { return scheduled; }
 
-  @Scheduled(cron = "${housing-lab.loan.collect.cron:0 15 * * * *}", zone = "Asia/Seoul")
+  @Scheduled(cron = "${housing-lab.loan.collect.cron:0 15 6 * * *}", zone = "Asia/Seoul")
   void scheduledRun() {
     if (!scheduled || !appRole.runsJobs()) return;
     collectDue();
