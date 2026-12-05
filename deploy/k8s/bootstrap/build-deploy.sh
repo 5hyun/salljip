@@ -8,6 +8,8 @@ REPO=$HOME/git/mompyeon.git
 WORK=$HOME/git/work
 LOG=$HOME/git/build-logs
 REG=localhost:5050
+# 서버 전용 설정(레포에 없음): PUBLIC_SITE_URL 등
+[ -f "$HOME/k3d-secrets/build.env" ] && . "$HOME/k3d-secrets/build.env"
 TAG=${SHA:0:7}
 exec 9>$HOME/git/.build.lock
 flock 9
@@ -23,7 +25,7 @@ docker build -q -t $REG/mompyeon-web:$TAG \
   --build-arg NEXT_PUBLIC_API_BASE_URL= \
   --build-arg API_INTERNAL_URL=http://mompyeon-api:8080 \
   --build-arg NEXT_PUBLIC_MAP_PROVIDER=naver \
-  --build-arg NEXT_PUBLIC_SITE_URL="${PUBLIC_SITE_URL:-http://homeserver.lan:13000}" \
+  --build-arg NEXT_PUBLIC_SITE_URL="${PUBLIC_SITE_URL:-}" \
   --build-arg NEXT_PUBLIC_NAVER_MAP_CLIENT_ID="$NAVER" apps/web
 docker push -q $REG/mompyeon-api:$TAG
 docker push -q $REG/mompyeon-web:$TAG

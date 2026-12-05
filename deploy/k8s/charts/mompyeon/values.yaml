@@ -55,6 +55,6 @@ ingress:
   enabled: true
   className: traefik
 
-publicBaseUrl: http://homeserver.lan:13000
+# 공개 주소(PUBLIC_BASE_URL)는 레포에 두지 않고 Secret mompyeon-secrets 에서 읽는다.
 
 otelEndpoint: http://alloy.observability.svc.cluster.local:4318

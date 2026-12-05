@@ -1,11 +1,11 @@
 # 운영 런북 · 맘편한 우리집 (미니PC k3d)
 
 ## 구성
-- 미니PC `user@homeserver.lan` (N100 4코어 / 16GB / 98GB). sudo 없음 → 네이티브 k3s 대신 **k3d**(Docker 안의 k3s v1.31) 클러스터 `mompyeon` 1노드.
+- 미니PC `<user>@<서버>` (N100 4코어 / 16GB / 98GB). sudo 없음 → 네이티브 k3s 대신 **k3d**(Docker 안의 k3s v1.31) 클러스터 `mompyeon` 1노드.
 - 바이너리: `~/bin/{k3d,kubectl,helm}` (`export PATH=$HOME/bin:$PATH`). kube API 는 127.0.0.1:6550 (미니PC 안에서만).
 - 포트(LAN 전용, 공유기 포워딩 없음):
   - 13000 → Traefik Ingress: `/` web, `/api` api (LAN에 여는 포트는 이것 하나)
-  - Grafana·레지스트리(5050)·kube API(6550)는 미니PC 안(127.0.0.1)에서만. Grafana 는 `ssh -L 3001:localhost:3001 user@homeserver.lan 'kubectl -n observability port-forward svc/grafana 3001:80'` 후 http://localhost:3001
+  - Grafana·레지스트리(5050)·kube API(6550)는 미니PC 안(127.0.0.1)에서만. Grafana 는 `ssh -L 3001:localhost:3001 <user>@<서버> 'kubectl -n observability port-forward svc/grafana 3001:80'` 후 http://localhost:3001
   - 5050 → k3d 로컬 이미지 레지스트리 `k3d-mompyeon-registry.localhost:5050`
 - 영구 데이터: `~/k3d-data` (local-path PVC: PostGIS 10Gi, Prometheus 5Gi, Loki 5Gi, Tempo 5Gi). 클러스터를 지워도 남는다.
 - 기존 서비스(job-radar-*, salljip-* docker-compose)는 별개. 건드리지 않는다.

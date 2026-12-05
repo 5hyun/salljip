@@ -23,9 +23,9 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 - name: REDIS_HEALTH_ENABLED
   value: "false"
 - name: CORS_ALLOWED_ORIGINS
-  value: {{ .Values.publicBaseUrl | quote }}
+  valueFrom: { secretKeyRef: { name: mompyeon-secrets, key: PUBLIC_BASE_URL, optional: true } }
 - name: PUBLIC_BASE_URL
-  value: {{ .Values.publicBaseUrl | quote }}
+  valueFrom: { secretKeyRef: { name: mompyeon-secrets, key: PUBLIC_BASE_URL, optional: true } }
 - name: DEV_LOGIN_ENABLED
   value: "false"
 - name: COMMUNITY_UPLOAD_DIR

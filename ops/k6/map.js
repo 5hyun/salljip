@@ -1,11 +1,11 @@
 // 맘편한 우리집 핵심 조회 부하 테스트 (Mac → 미니PC).
-// 실행: k6 run -e BASE=http://homeserver.lan:18800 ops/k6/map.js
+// 실행: k6 run -e BASE=http://localhost:3000 ops/k6/map.js
 // 짧게: k6 run -e BASE=... -e DURATION=short ops/k6/map.js
 import http from 'k6/http';
 import { check, group, sleep } from 'k6';
 import { Rate, Trend } from 'k6/metrics';
 
-const BASE = __ENV.BASE || 'http://homeserver.lan:18800';
+const BASE = __ENV.BASE || 'http://localhost:3000';
 const errors = new Rate('app_errors');
 const mapLatency = new Trend('map_bbox_ms', true);
 

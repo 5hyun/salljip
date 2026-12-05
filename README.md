@@ -76,17 +76,10 @@ docker compose up --build
 
 웹은 http://localhost:3000, API 상태는 http://localhost:18080/actuator/health/readiness 에서 확인합니다. 기본 API 포트는 기존 Jenkins의 8080 포트와 충돌하지 않도록 18080을 사용합니다.
 
-## 홈서버 배포 (homeserver.lan)
+## 홈서버 배포
 
-```bash
-deploy/deploy-all.sh   # db → api → web 전체
-deploy/deploy-web.sh   # 웹만 (NEXT_PUBLIC_* 변경 시에도 이것으로 재빌드)
-deploy/deploy-api.sh   # API만
-deploy/deploy-db.sh    # DB만 (데이터는 볼륨에 유지)
-deploy/status.sh       # 상태, `deploy/status.sh logs api` 로그
-```
-
-현재 작업 트리를 rsync로 서버 `~/apps/salljip`에 올린 뒤 서버에서 `docker compose up -d --build`를 실행합니다. 서버 설정은 서버의 `.env`(템플릿: `deploy/server.env.example`)에만 있고 동기화되지 않습니다. 웹 http://homeserver.lan:13000, API http://homeserver.lan:18080.
+미니PC의 k3d 클러스터에 GitOps(ArgoCD)로 배포합니다. 방법은 `docs/ops/RUNBOOK.md`를 보세요.
+서버 주소·계정·키는 레포에 두지 않습니다(`deploy/k8s/minipc.env`, 서버의 `~/k3d-secrets/`).
 
 ## 검증
 

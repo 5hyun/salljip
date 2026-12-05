@@ -12,3 +12,6 @@ coverage/
 output/
 deploy/*
 !deploy/k8s/
+
+# 배포 대상 서버 정보(로컬 전용)
+deploy/k8s/minipc.env
