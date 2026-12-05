@@ -52,6 +52,6 @@ ingress:
   enabled: true
   className: traefik
 
-publicBaseUrl: http://homeserver.lan:18800
+publicBaseUrl: http://homeserver.lan:13000
 
 otelEndpoint: http://alloy.observability.svc.cluster.local:4318

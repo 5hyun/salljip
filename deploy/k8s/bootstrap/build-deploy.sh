@@ -23,7 +23,7 @@ docker build -q -t $REG/mompyeon-web:$TAG \
   --build-arg NEXT_PUBLIC_API_BASE_URL= \
   --build-arg API_INTERNAL_URL=http://mompyeon-api:8080 \
   --build-arg NEXT_PUBLIC_MAP_PROVIDER=naver \
-  --build-arg NEXT_PUBLIC_SITE_URL="${PUBLIC_SITE_URL:-http://homeserver.lan:18800}" \
+  --build-arg NEXT_PUBLIC_SITE_URL="${PUBLIC_SITE_URL:-http://homeserver.lan:13000}" \
   --build-arg NEXT_PUBLIC_NAVER_MAP_CLIENT_ID="$NAVER" apps/web
 docker push -q $REG/mompyeon-api:$TAG
 docker push -q $REG/mompyeon-web:$TAG
