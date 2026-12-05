@@ -54,7 +54,10 @@ public class CompareService {
       throw new IllegalArgumentException("시작 연·월은 YYYY-MM 형식이어야 해요.");
     }
     if (start.isBefore(YearMonth.of(2006, 1))) throw new IllegalArgumentException("2006년 1월부터 비교할 수 있어요.");
-    YearMonth end = YearMonth.now(SEOUL).minusMonths(1);
+    YearMonth wanted = YearMonth.now(SEOUL).minusMonths(1);
+    // 한국은행 통계는 1~2개월 늦게 발표된다. 없는 달을 짐작해 채우지 않고, 계산 끝을 발표된 마지막 달로 맞춘다.
+    YearMonth end = effectiveEnd(wanted, java.util.stream.Stream.of(MarketSeries.KOSPI, MarketSeries.US_STOCK, MarketSeries.USDKRW,
+        MarketSeries.DEPOSIT_RATE).map(series::latestPeriod).toList());
     if (!start.isBefore(end)) throw new IllegalArgumentException("시작 달은 지난달보다 앞이어야 해요.");
     if (req.equityKrw() <= 0) throw new IllegalArgumentException("가진 돈을 넣어 주세요.");
     if (req.loanKrw() != null && req.loanKrw() < 0) throw new IllegalArgumentException("대출 가정은 0 이상이어야 해요.");
@@ -159,6 +162,7 @@ public class CompareService {
     var rows = new ArrayList<RowView>();
     for (var r : result.rows()) rows.add(new RowView(r.key(), label(r.key()), r.available(), r.missingReason(), r.finalNetWorthKrw(),
         r.gainKrw(), r.gainPercent(), r.yearlyNetWorthKrw(), basis(r.key())));
+    if (end.isBefore(wanted)) notices.add("한국은행 자료가 " + end.getYear() + "년 " + end.getMonthValue() + "월까지 발표돼서, 이번 계산은 그달까지예요.");
     notices.add("수수료·세금(양도세·배당세 등)과 배당은 빼고 계산했어요. 지수는 가격지수예요.");
     notices.add("과거에 이렇게 했다면의 결과일 뿐, 앞으로도 같다는 뜻이 아니에요.");
     notices.add("연도별 중간 값의 집값은 시작·끝 실거래 사이를 이은 추정이에요.");
@@ -172,6 +176,13 @@ public class CompareService {
         SELECT price_krw FROM trades WHERE building_id = ? AND trade_type = ? AND canceled_at IS NULL
            AND exclusive_area_m2 BETWEEN ? AND ? AND contract_date BETWEEN ? AND ?""",
         Long.class, building, type, area.subtract(BigDecimal.ONE), area.add(BigDecimal.ONE), from, to);
+  }
+
+  /** 필요한 시계열이 모두 있으면 그중 가장 이른 마지막 달까지만 계산한다(하나라도 아예 없으면 원래 끝 달 유지). */
+  static YearMonth effectiveEnd(YearMonth wanted, List<String> latestPeriods) {
+    if (latestPeriods.isEmpty() || latestPeriods.stream().anyMatch(p -> p == null)) return wanted;
+    YearMonth earliest = latestPeriods.stream().map(YearMonth::parse).min(YearMonth::compareTo).orElseThrow();
+    return earliest.isBefore(wanted) ? earliest : wanted;
   }
 
   /** 시작 달부터 months 개월의 값. 빠진 달이 하나라도 있으면 null(자료 없음으로 표시). */
