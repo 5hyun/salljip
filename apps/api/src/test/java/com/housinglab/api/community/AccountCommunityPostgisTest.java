@@ -58,7 +58,7 @@ class AccountCommunityPostgisTest {
         jdbc.execute(Files.readString(Path.of("src/main/resources/db/migration", v)));
       }
     }
-    var settings = new AccountSettings("http://localhost:3000", "test-secret", true, "", "", "", "", "", "", "", "", 30);
+    var settings = new AccountSettings("http://localhost:3000", "test-secret", true, "", "", "", "", "", "", "", "", 30, "", "", "", "", "");
     accounts = new AccountRepository(jdbc);
     accountService = new AccountService(accounts, settings, jdbc);
     files = new VerificationFileStore(dir.toString(), jdbc);

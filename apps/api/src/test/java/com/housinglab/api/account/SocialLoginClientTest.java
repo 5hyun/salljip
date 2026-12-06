@@ -72,7 +72,7 @@ class SocialLoginClientTest {
 
   @Test
   void authorizeUrlsCarryStateAndPkce() {
-    var s = new AccountSettings("https://mompyeon.example", "secret", false, "kakao-id", "", "naver-id", "naver-secret", "", "", "", "", 30);
+    var s = new AccountSettings("https://mompyeon.example", "secret", false, "kakao-id", "", "naver-id", "naver-secret", "", "", "", "", 30, "", "", "", "", "");
     var client = new SocialLoginClient(s);
     String kakao = client.authorizeUrl(AccountSettings.Provider.KAKAO, "ST", "verifier-verifier-verifier-verifier-verifier", "N");
     assertThat(kakao).startsWith("https://kauth.kakao.com/oauth/authorize?").contains("state=ST").contains("code_challenge_method=S256")

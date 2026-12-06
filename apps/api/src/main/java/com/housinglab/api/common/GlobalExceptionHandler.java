@@ -35,6 +35,11 @@ public class GlobalExceptionHandler {
     return error(HttpStatus.BAD_REQUEST, "MALFORMED_JSON", "요청 JSON 필드와 형식을 확인해 주세요.", request);
   }
 
+  @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+  ResponseEntity<ApiError> mediaType(Exception exception, HttpServletRequest request) {
+    return error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "JSON으로 보내 주세요.", request);
+  }
+
   @ExceptionHandler(ResponseStatusException.class)
   ResponseEntity<ApiError> status(ResponseStatusException exception, HttpServletRequest request) {
     var status = HttpStatus.valueOf(exception.getStatusCode().value());

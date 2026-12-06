@@ -41,6 +41,12 @@ public class SessionService {
     response.addHeader("Set-Cookie", cookie(token, ttl()).toString());
   }
 
+  /** 로그인할 때마다 새 토큰. 이전 세션 토큰은 지워 세션 고정 공격을 막는다. */
+  public void rotate(HttpServletRequest request, HttpServletResponse response, String userId) {
+    token(request).ifPresent(t -> repository.deleteSession(Crypto.sha256(t)));
+    start(userId, response);
+  }
+
   public void end(HttpServletRequest request, HttpServletResponse response) {
     token(request).ifPresent(t -> repository.deleteSession(Crypto.sha256(t)));
     response.addHeader("Set-Cookie", cookie("", Duration.ZERO).toString());

@@ -25,9 +25,11 @@ public class MeController {
   private final AccountService accounts;
   private final AccountRepository repository;
   private final ObjectProvider<AccountService.CommunityFileCleaner> cleaner;
+  private final IdentityService identity;
 
   public MeController(SessionService sessions, AccountService accounts, AccountRepository repository,
-      ObjectProvider<AccountService.CommunityFileCleaner> cleaner) {
+      ObjectProvider<AccountService.CommunityFileCleaner> cleaner, IdentityService identity) {
+    this.identity = identity;
     this.sessions = sessions;
     this.accounts = accounts;
     this.repository = repository;
@@ -36,7 +38,11 @@ public class MeController {
 
   @PostMapping("/agreement")
   Map<String, Object> agree(@RequestBody AgreementRequest body, HttpServletRequest request) {
-    accounts.agree(sessions.require(request), body);
+    var user = sessions.require(request);
+    // 본인인증이 켜져 있으면 가입 마무리(약관 동의) 전에 반드시 인증. 키가 없는 동안은 요구하지 않는다.
+    if (identity.enabled() && !identity.verified(user.id()))
+      throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "휴대폰 본인인증을 먼저 해 주세요.");
+    accounts.agree(user, body);
     return Map.of("ok", true);
   }
 

@@ -63,7 +63,7 @@ public class SocialLoginClient {
         q.put("nonce", Crypto.sha256(nonce));
         yield "https://appleid.apple.com/auth/authorize?" + query(q);
       }
-      case DEV -> throw new IllegalArgumentException("DEV 로그인은 인가 화면이 없어요.");
+      case DEV, LOCAL -> throw new IllegalArgumentException(p + " 로그인은 인가 화면이 없어요.");
     };
   }
 
@@ -89,7 +89,7 @@ public class SocialLoginClient {
         JsonNode jwks = getJson("https://appleid.apple.com/auth/keys", null);
         yield verifyAppleIdToken(idToken, jwks, settings.appleClientId, Crypto.sha256(nonce), Instant.now());
       }
-      case DEV -> throw new IllegalArgumentException("DEV");
+      case DEV, LOCAL -> throw new IllegalArgumentException(p.name());
     };
   }
 

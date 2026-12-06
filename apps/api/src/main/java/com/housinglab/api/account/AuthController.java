@@ -34,15 +34,19 @@ public class AuthController {
   private final SessionService sessions;
   private final SocialLoginClient social;
   private final RateLimiter limiter;
+  private final LocalAuthService local;
+  private final IdentityService identity;
 
   public AuthController(AccountSettings settings, AccountRepository repository, AccountService accounts, SessionService sessions,
-      SocialLoginClient social, RateLimiter limiter) {
+      SocialLoginClient social, RateLimiter limiter, LocalAuthService local, IdentityService identity) {
     this.settings = settings;
     this.repository = repository;
     this.accounts = accounts;
     this.sessions = sessions;
     this.social = social;
     this.limiter = limiter;
+    this.local = local;
+    this.identity = identity;
   }
 
   @GetMapping("/providers")
@@ -50,7 +54,7 @@ public class AuthController {
     return List.of(
         new ProviderInfo("kakao", "카카오", settings.configured(Provider.KAKAO)),
         new ProviderInfo("naver", "네이버", settings.configured(Provider.NAVER)),
-        new ProviderInfo("apple", "Apple", settings.configured(Provider.APPLE)),
+        new ProviderInfo("local", "아이디", local.enabled()),
         new ProviderInfo("dev", "개발용 로그인", settings.configured(Provider.DEV)));
   }
 
@@ -58,11 +62,12 @@ public class AuthController {
   Map<String, Object> me(HttpServletRequest request) {
     var user = sessions.current(request);
     if (user.isEmpty()) return Map.of("loggedIn", false);
-    return Map.of("loggedIn", true, "user", user.get(), "verifiedBuildingId", accounts.verifiedBuilding(user.get().id()).orElse(""));
+    return Map.of("loggedIn", true, "user", user.get(), "verifiedBuildingId", accounts.verifiedBuilding(user.get().id()).orElse(""),
+        "identityVerified", identity.verified(user.get().id()));
   }
 
   static Provider provider(String id) {
-    return Arrays.stream(Provider.values()).filter(p -> p != Provider.DEV && p.name().equalsIgnoreCase(id)).findFirst()
+    return Arrays.stream(Provider.values()).filter(p -> p != Provider.DEV && p != Provider.LOCAL && p.name().equalsIgnoreCase(id)).findFirst()
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "지원하지 않는 로그인 방식이에요."));
   }
 
@@ -131,6 +136,37 @@ public class AuthController {
     String nick = body == null || body.nickname() == null || body.nickname().isBlank() ? "테스트" : body.nickname().trim();
     var user = accounts.loginOrCreate(Provider.DEV, new SocialProfile("dev:" + nick, nick));
     sessions.start(user.id(), response);
+    return Map.of("user", user);
+  }
+
+  /** 비밀번호가 로그·예외 메시지에 찍히지 않게 toString을 가린다. */
+  public record LocalAuthRequest(String username, String password) {
+    @Override
+    public String toString() { return "LocalAuthRequest[username=***, password=***]"; }
+  }
+
+  private void limit(String key) {
+    if (!limiter.tryAcquire(key)) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "잠시 뒤 다시 시도해 주세요.");
+  }
+
+  /** 아이디·비밀번호 가입. JSON만 받는다(다른 사이트의 폼 제출로 가입·로그인시키는 CSRF 차단). */
+  @PostMapping(value = "/local/signup", consumes = "application/json")
+  Map<String, Object> localSignup(@RequestBody LocalAuthRequest body, HttpServletRequest request, HttpServletResponse response) {
+    response.setHeader("Cache-Control", "no-store");
+    limit("signup:" + clientIp(request));
+    var user = local.signup(body.username(), body.password());
+    sessions.rotate(request, response, user.id());
+    return Map.of("user", user);
+  }
+
+  @PostMapping(value = "/local/login", consumes = "application/json")
+  Map<String, Object> localLogin(@RequestBody LocalAuthRequest body, HttpServletRequest request, HttpServletResponse response) {
+    response.setHeader("Cache-Control", "no-store");
+    limit("local:" + clientIp(request));
+    String u = body.username() == null ? "" : body.username().trim().toLowerCase(Locale.ROOT);
+    if (u.length() <= 40) limit("local-user:" + u);
+    var user = local.login(body.username(), body.password());
+    sessions.rotate(request, response, user.id());
     return Map.of("user", user);
   }
 

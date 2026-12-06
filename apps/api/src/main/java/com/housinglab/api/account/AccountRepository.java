@@ -86,6 +86,7 @@ public class AccountRepository {
 
   public int purgeExpired() {
     jdbc.update("DELETE FROM oauth_states WHERE created_at < now() - interval '10 minutes'");
+    jdbc.update("DELETE FROM identity_verification_requests WHERE created_at < now() - interval '1 day'");
     return jdbc.update("DELETE FROM user_sessions WHERE expires_at < now()");
   }
 
