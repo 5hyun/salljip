@@ -7,7 +7,7 @@ import { SaveResultButton } from "@/components/account/save-button";
 import AppHeader from "@/components/shell/app-header";
 import { createShare } from "@/lib/complex";
 import { areaLabel, changeLabel, changeTone, dayLabel, eok, fullMoney, koreanMoney, monthLabel } from "@/lib/format";
-import { useSettings, useWords } from "@/lib/settings";
+import { useSettings } from "@/lib/settings";
 import type { Candidate, HistoricalResponse } from "@/lib/types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:18080";
@@ -75,7 +75,6 @@ function CandidateRow({ c, q, unit }: { c: Candidate; q: ThenQuery; unit: "m2" |
 
 export default function ThenResult({ q }: { q: ThenQuery }) {
   const { unit } = useSettings();
-  const w = useWords();
   const [data, setData] = useState<HistoricalResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   // 기본: 예산에 가까운 순(그때 가격 높은 순). 가장 많이 오른 순은 두지 않는다.
@@ -138,7 +137,7 @@ export default function ThenResult({ q }: { q: ThenQuery }) {
             {d.comparedCount ? `요즘 거래와 비교한 곳 ${fullMoney.format(d.comparedCount)}곳 · 오른 곳 ${d.increased} · 내린 곳 ${d.decreased}` : "요즘 같은 면적 거래가 있는 곳이 없어 변화율을 계산하지 않았어요."}
             {` · 기준일 ${data.dataAsOf?.slice(0, 10) ?? "-"}`}
           </p>
-          <p className="hint">{w("가진 돈 + 대출 가정 안에서, 그때 ±3개월 동안 실제로 거래된 같은 단지·같은 면적의 가운데값으로 계산했어요.", "그 무렵 실제로 팔린 값으로만 계산했어요.")}{q.area ? ` 면적 ${areaLabel(q.area, unit)} 전후만.` : " 전용 40㎡ 이상만."}</p>
+          <p className="hint">{"가진 돈 + 대출 가정 안에서, 그때 ±3개월 동안 실제로 거래된 같은 단지·같은 면적의 가운데값으로 계산했어요."}{q.area ? ` 면적 ${areaLabel(q.area, unit)} 전후만.` : " 전용 40㎡ 이상만."}</p>
         </section>
         {d.total === 0 ? <div className="notice-box"><CircleAlert size={18} aria-hidden="true" />조건에 맞는 거래가 없어요. 금액을 늘리거나 다른 때를 골라 보세요.</div> : <>
           <Distribution data={d} />

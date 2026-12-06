@@ -8,7 +8,7 @@ import AppHeader from "@/components/shell/app-header";
 import EokInput from "@/components/shell/eok-input";
 import { compare, createShare, type Assumption, type CompareRequest, type CompareResponse } from "@/lib/complex";
 import { areaLabel, eok, koreanMoney, monthLabel } from "@/lib/format";
-import { useSettings, useWords } from "@/lib/settings";
+import { useSettings } from "@/lib/settings";
 
 const KIND_LABEL: Record<Assumption["kind"], string> = { OBSERVED: "실제 값", ESTIMATED: "추정", ASSUMED: "기본 가정", USER: "직접 입력" };
 
@@ -22,7 +22,6 @@ function pct(v: number) {
 /** 같은 기간·같은 돈으로 3가지를 한 줄씩. "유리하다"는 결론 없이 숫자와 조건만. */
 export default function CompareView({ start }: { start: CompareStart }) {
   const { unit } = useSettings();
-  const w = useWords();
   const defaultEquity = start.equity ?? (start.price ? Math.round(start.price * 0.5 / 10_000) * 10_000 : 300_000_000);
   const [req, setReq] = useState<CompareRequest>({
     complexId: start.complex ?? null, areaM2: start.area ?? null,
@@ -89,7 +88,7 @@ export default function CompareView({ start }: { start: CompareStart }) {
             </> : <small className="rl-basis">자료 연결 전 · {r.missingReason}</small>}
           </li>)}
         </ul>
-        <p className="hint">{w(`${monthLabel(data.startMonth)} → ${monthLabel(data.endMonth)} (${data.months}개월). 금액은 지금 시점에 남는 순자산이에요.`, `${data.months}개월 동안 각각 했다면, 지금 내 몫으로 남는 돈이에요.`)}</p>
+        <p className="hint">{`${monthLabel(data.startMonth)} → ${monthLabel(data.endMonth)} (${data.months}개월). 금액은 지금 시점에 남는 순자산이에요.`}</p>
         <p className="hint">매달 나가는 돈: 샀다면 {eok(data.monthlyOutlayBuyKrw)} · 전세라면 {eok(data.monthlyOutlayJeonseKrw)}{data.jeonseLoanKrw > 0 ? ` (전세대출 ${eok(data.jeonseLoanKrw)} 가정)` : ""}</p>
 
         <section className="assume">

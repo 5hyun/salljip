@@ -1,34 +1,18 @@
 /* 맘편한 우리집 — 지도 밖 화면(처음·단지·그때라면·비교·학교·공유·안내) 공통 스타일.
    globals.css 토큰만 쓴다. 한 손 모바일 기준: 한 줄 배치, 누르는 곳 44px 이상, 본문 15px 이상. */
 
-/* 글자 크게: 지도 캔버스는 좌표가 어긋나지 않게 빼고 글자 영역만 키운다. */
-html[data-large-text="true"] .screen,
-html[data-large-text="true"] .list-panel,
-html[data-large-text="true"] .detail-panel,
-html[data-large-text="true"] .school-panel,
-html[data-large-text="true"] .app-header,
-html[data-large-text="true"] .acc-page,
-html[data-large-text="true"] .acc-sheet { zoom: 1.18; }
-
 /* 공통 머리줄 */
 .shell-header { grid-template-columns: auto 1fr auto; position: sticky; top: 0; }
 .shell-header .brand { color: inherit; text-decoration: none; min-height: 44px; }
 .shell-slot { display: flex; justify-content: center; min-width: 0; }
 .shell-spacer { display: block; }
 .shell-tools { display: flex; align-items: center; gap: 6px; }
-.shell-toggle {
-  min-height: 36px; padding: 0 12px; border: 1px solid var(--border-normal); border-radius: 999px;
-  background: var(--surface); color: var(--fg-alternative); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer;
-}
-.shell-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-deep); }
 .shell-me { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: var(--fg-normal); }
 .shell-me:hover { background: var(--fill); }
-:where(.shell-toggle, .shell-me, .brand):focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+:where(.shell-me, .brand):focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
 @media (max-width: 560px) {
   .shell-header .wordmark { font-size: 17px; }
   .map-header .wordmark { display: none; }
-  .shell-toggle { padding: 0 10px; font-size: 13px; }
-  .map-header .shell-tools .shell-toggle { display: none; }
 }
 
 /* 화면 틀 */

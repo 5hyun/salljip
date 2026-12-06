@@ -384,6 +384,10 @@ export default function MapExplorer({ start = {} }: { start?: MapStart }) {
     setSelectedId(id);
     setSelectedSchool(null);
     setDetailOpen(true);
+    // 목록·마커 어느 쪽에서 골라도 그 단지를 지도 가운데로 부드럽게 옮긴다.
+    const building = listings.find((listing) => listing.building.id === id)?.building
+      ?? candidates.find((candidate) => candidate.building.id === id)?.building;
+    if (building) setFocus((prev) => ({ lat: building.latitude, lng: building.longitude, key: (prev?.key ?? 0) + 1 }));
   }
 
   function selectSchool(school: SchoolPin) {

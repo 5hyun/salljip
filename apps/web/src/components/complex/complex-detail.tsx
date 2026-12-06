@@ -10,7 +10,7 @@ import CartLink from "@/components/compare/cart-link";
 import { getBuildingSchools, getSchools } from "@/lib/api";
 import { createShare, getComplex, getComplexSeries, getComplexTrades, type ComplexDetail as Detail, type PriceCard, type SeriesPoint, type TradePage, type TradeRow } from "@/lib/complex";
 import { areaLabel, dayLabel, eok, floorLabel, fullMoney, koreanMoney, pyeong } from "@/lib/format";
-import { useSettings, useWords } from "@/lib/settings";
+import { useSettings } from "@/lib/settings";
 import type { BuildingSchoolsResponse, SchoolPin } from "@/lib/types";
 
 const ComplexChart = dynamic(() => import("@/components/complex/complex-chart"), { ssr: false, loading: () => <div className="chart-empty">그래프를 그리는 중…</div> });
@@ -49,14 +49,13 @@ function price(t: TradeRow) {
 }
 
 function PriceCardView({ card, kind, unit, dataAsOf }: { card: PriceCard; kind: Kind; unit: "m2" | "py"; dataAsOf: string | null }) {
-  const w = useWords();
   const l = card.latest;
   return <section className="cx-price" aria-label="대표 가격">
     <span className="cx-price-label">최근 {kind === "SALE" ? "매매" : "전세"} 거래</span>
     <strong className="cx-price-value">{koreanMoney(l.priceKrw)}</strong>
     <p className="cx-price-meta">{dayLabel(l.contractDate, true)} · {floorLabel(l.floor ?? 0)} · {areaLabel(l.areaM2, unit)}{l.canceled ? " · 취소된 거래" : ""}</p>
     {card.diffFromMaxKrw != null && card.maxPriceKrw != null ? <p className="cx-price-line">
-      {card.diffFromMaxKrw === 0 ? "같은 면적 최고가와 같아요" : <>{w("같은 면적 최고가 대비", "이 크기에서 가장 비쌌던 값보다")} <b className={card.diffFromMaxKrw < 0 ? "down" : "up"}>{card.diffFromMaxKrw < 0 ? "▼ " : "▲ "}{eok(Math.abs(card.diffFromMaxKrw))}</b></>}
+      {card.diffFromMaxKrw === 0 ? "같은 면적 최고가와 같아요" : <>{"같은 면적 최고가 대비"} <b className={card.diffFromMaxKrw < 0 ? "down" : "up"}>{card.diffFromMaxKrw < 0 ? "▼ " : "▲ "}{eok(Math.abs(card.diffFromMaxKrw))}</b></>}
       <small> (최고 {eok(card.maxPriceKrw)} · {card.maxPriceDate ? dayLabel(card.maxPriceDate, true) : "-"})</small>
     </p> : null}
     {card.median3mKrw != null ? <p className="cx-price-line sub">같은 면적 최근 3개월 가운데값 {eok(card.median3mKrw)} <small>({card.median3mCount}건)</small></p> : null}
@@ -66,7 +65,6 @@ function PriceCardView({ card, kind, unit, dataAsOf }: { card: PriceCard; kind: 
 
 export default function ComplexDetailView({ id }: { id: string }) {
   const { unit } = useSettings();
-  const w = useWords();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind>("SALE");
@@ -216,7 +214,7 @@ export default function ComplexDetailView({ id }: { id: string }) {
           </div>
         </div>
         {series ? <ComplexChart points={series} kind={kind} onPick={setPicked} label={`${info.name} ${kind === "SALE" ? "매매" : "전세"} 실거래 ${series.length}건 그래프. 점마다 거래 하나, 선은 달마다 가운데값`} /> : <div className="chart-empty">불러오는 중…</div>}
-        <p className="hint">{w("점을 누르면 그때 가격으로 \u2018그때라면?\u2019을 계산해요. 선은 달마다 가운데값이에요.", "점을 누르면 그때 그 값으로 샀다면 어땠을지 볼 수 있어요.")}</p>
+        <p className="hint">{"점을 누르면 그때 가격으로 \u2018그때라면?\u2019을 계산해요. 선은 달마다 가운데값이에요."}</p>
         {picked ? <div className="picked" role="status">
           <p>그때는 <b>{koreanMoney(picked.priceKrw)}</b> <small>({dayLabel(picked.date, true)} · {areaLabel(picked.areaM2, unit)}{picked.floor != null ? ` · ${floorLabel(picked.floor)}` : ""})</small></p>
           <Link className="primary-btn" href={compareHref(picked)}><History size={18} aria-hidden="true" />그때라면?</Link>

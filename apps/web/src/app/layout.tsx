@@ -31,17 +31,14 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
-const SETTINGS_BOOT = `try{var s=JSON.parse(localStorage.getItem("mompyeon-settings-v1")||"{}");var d=document.documentElement;d.dataset.largeText=s.large?"true":"false";d.dataset.easy=s.easy?"true":"false"}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return <html lang="ko" suppressHydrationWarning>
     <head>
       <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
-      <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" />
     </head>
     <body>
-      {/* 글자 크게·쉬운 말 설정을 첫 그림 전에 적용해 깜빡임을 막는다(이 기기 localStorage 값만 읽는다). */}
-      <script dangerouslySetInnerHTML={{ __html: SETTINGS_BOOT }} />
       {children}
       <Suspense fallback={null}><LoginSheet /></Suspense>
     </body>

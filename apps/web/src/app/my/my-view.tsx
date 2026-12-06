@@ -102,7 +102,7 @@ export default function MyView() {
 
     <h2>설정</h2>
     <div className="acc-card">
-      {([["easyLanguage", "쉬운 말로 보기"], ["largeText", "글자 크게 보기"], ["alertsEnabled", "새 실거래 알림 받기"], ["showComplexBadge", "커뮤니티에 우리 단지 배지 보이기"], ["marketingOptIn", "새 기능 소식 받기"]] as const)
+      {([["alertsEnabled", "새 실거래 알림 받기"], ["showComplexBadge", "커뮤니티에 우리 단지 배지 보이기"], ["marketingOptIn", "새 기능 소식 받기"]] as const)
         .map(([key, label]) => <label key={key} className="acc-toggle"><span>{label}</span>
           <input type="checkbox" checked={user[key]} onChange={async (e) => { await updateSettings({ [key]: e.target.checked }); await refresh(); }} /></label>)}
     </div>

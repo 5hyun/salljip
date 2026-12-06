@@ -6,7 +6,7 @@ import { useState } from "react";
 import AppHeader from "@/components/shell/app-header";
 import EokInput from "@/components/shell/eok-input";
 import { monthLabel, areaLabel } from "@/lib/format";
-import { useSettings, useWords } from "@/lib/settings";
+import { useSettings } from "@/lib/settings";
 
 const FIRST = "2006-01";
 function shift(month: string, delta: number) {
@@ -25,7 +25,6 @@ export type ThenStart = { month?: string; equity?: number; loan?: number; comple
 export default function ThenInput({ start }: { start: ThenStart }) {
   const router = useRouter();
   const { unit } = useSettings();
-  const w = useWords();
   const last = shift(thisMonth(), -6);
   const [month, setMonth] = useState(start.month && start.month >= FIRST && start.month <= last ? start.month : shift(thisMonth(), -60));
   const [equity, setEquity] = useState(start.equity ?? 400_000_000);
@@ -44,7 +43,7 @@ export default function ThenInput({ start }: { start: ThenStart }) {
     <AppHeader />
     <main className="screen-main narrow" id="main">
       <h1 className="page-title"><History size={22} aria-hidden="true" />그때라면?</h1>
-      <p className="lead">{w("그때 그 돈으로 살 수 있었던 집이 지금 얼마인지, 실제 거래로 계산해요.", "예전에 이 돈으로 집을 샀다면 지금 얼마일지 알려 드려요.")}</p>
+      <p className="lead">{"그때 그 돈으로 살 수 있었던 집이 지금 얼마인지, 실제 거래로 계산해요."}</p>
       {start.complex ? <p className="prefill">단지: <b>{start.name ?? "선택한 단지"}</b>{start.area ? ` · ${areaLabel(start.area, unit)}` : ""}</p> : null}
       <form onSubmit={submit} className="form-stack">
         <fieldset className="month-field">

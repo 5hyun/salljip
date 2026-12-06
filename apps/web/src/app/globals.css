@@ -66,7 +66,7 @@
   --line: var(--border-subtle);
   --line-strong: var(--border-normal);
   /* 대출 화면(/loan, /admin/loan)이 쓰는 이름. 이 디자인에는 명조체가 없어 본문 글꼴을 쓴다. */
-  --font-serif: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+  --font-serif: "SUIT Variable", SUIT, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
   --sage: var(--positive);
   --sage-deep: var(--school);
 }
@@ -83,7 +83,7 @@ html { background: var(--surface); }
 body {
   color: var(--fg-strong);
   background: var(--surface);
-  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+  font-family: "SUIT Variable", SUIT, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
   font-size: 15px;
   font-weight: 500;
   line-height: 1.5;
