@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mac 에서: 커밋(기본 HEAD)을 미니PC bare repo 의 launch 브랜치로 push → 훅이 빌드 → deploy 브랜치 → ArgoCD 롤링 배포.
+# Mac 에서: 커밋(기본 main)을 미니PC bare repo 의 main 브랜치로 push → 훅이 빌드 → deploy 브랜치 → ArgoCD 롤링 배포.
 # 그 커밋에 deploy/k8s 가 없으면(아직 커밋 안 함) 작업 트리의 인프라 파일을 얹은 임시 커밋을 만들어 보낸다.
 # 작업 트리·인덱스·현재 브랜치는 건드리지 않는다.
 set -euo pipefail
@@ -23,7 +23,7 @@ if ! $SSH -p "$PORT" "$TARGET" true 2>/dev/null; then
   fi
 fi
 URL="ssh://$TARGET:$PORT/~/git/mompyeon.git"
-BASE=$(git rev-parse "${1:-HEAD}")
+BASE=$(git rev-parse "${1:-main}")
 C=$BASE
 if ! git cat-file -e "$BASE:deploy/k8s/charts/mompyeon/Chart.yaml" 2>/dev/null; then
   IDX=$(mktemp); trap 'rm -f $IDX' EXIT
@@ -34,5 +34,5 @@ if ! git cat-file -e "$BASE:deploy/k8s/charts/mompyeon/Chart.yaml" 2>/dev/null; 
   unset GIT_INDEX_FILE
   echo "deploy/k8s 가 커밋에 없어 인프라 파일을 얹은 임시 커밋 ${C:0:7} 을 보냅니다."
 fi
-git push -f "$URL" "$C:refs/heads/launch"
+git push -f "$URL" "$C:refs/heads/main"
 echo "빌드 로그: ssh -p $PORT $TARGET 'tail -f \$(ls -t ~/git/build-logs/* | head -1)'"

@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 K8S=$HERE/..
 # 1) bare repo + 훅
 mkdir -p $HOME/git/bin $HOME/git/build-logs
-[ -d $HOME/git/mompyeon.git ] || git init -q --bare -b launch $HOME/git/mompyeon.git
+[ -d $HOME/git/mompyeon.git ] || git init -q --bare -b main $HOME/git/mompyeon.git
 install -m 755 $HERE/build-deploy.sh $HOME/git/bin/build-deploy.sh
 install -m 755 $HERE/post-receive $HOME/git/mompyeon.git/hooks/post-receive
 # 2) 클러스터 안 git 서버

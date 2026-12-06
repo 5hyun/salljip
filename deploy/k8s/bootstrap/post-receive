@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# launch 브랜치 push 때만 빌드를 백그라운드로 시작한다(push 는 바로 끝남).
+# main 브랜치 push 때만 빌드를 백그라운드로 시작한다(push 는 바로 끝남).
 while read -r old new ref; do
-  if [ "$ref" = "refs/heads/launch" ] && [ "$new" != "0000000000000000000000000000000000000000" ]; then
+  if [ "$ref" = "refs/heads/main" ] && [ "$new" != "0000000000000000000000000000000000000000" ]; then
     mkdir -p $HOME/git/build-logs
     log=$HOME/git/build-logs/$(date +%Y%m%d-%H%M%S)-${new:0:7}.log
     nohup bash $HOME/git/bin/build-deploy.sh "$new" > "$log" 2>&1 < /dev/null &

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# post-receive 훅이 부른다: launch 브랜치 커밋을 빌드 → 로컬 레지스트리 push → deploy 브랜치에 태그 커밋.
+# post-receive 훅이 부른다: main 브랜치 커밋을 빌드 → 로컬 레지스트리 push → deploy 브랜치에 태그 커밋.
 # ArgoCD 가 deploy 브랜치를 보고 롤링 배포한다. 동시에 하나만 돈다(flock).
 set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_QUARANTINE_PATH GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES

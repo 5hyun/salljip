@@ -20,7 +20,7 @@
 ## 배포 (GitOps)
 ```
 Mac: bash deploy/k8s/push-minipc.sh [커밋]   # 기본 HEAD
- → 미니PC ~/git/mompyeon.git (launch 브랜치) post-receive 훅
+ → 미니PC ~/git/mompyeon.git (main 브랜치) post-receive 훅
  → ~/git/bin/build-deploy.sh: docker build api·web → localhost:5050 push → deploy 브랜치에 values-minipc.yaml 태그 커밋
  → ArgoCD(Application mompyeon, git://gitd…/mompyeon.git @deploy) 60초 안에 감지 → 롤링 배포(maxUnavailable 0)
 ```
@@ -71,3 +71,8 @@ bash ~/k3d-bootstrap/k8s/bootstrap/install.sh && bash ~/k3d-bootstrap/k8s/bootst
 
 ## 2026-12-06 포트 정리
 - 사용자 지정: LAN 포트는 13000 하나. serverlb 를 13000:80 + 127.0.0.1:6550 으로 다시 만들고, 레지스트리는 127.0.0.1:5050 으로 다시 만듦(이미지 볼륨 그대로). 예전 컨테이너는 *-old 로 멈춰 둠.
+
+## 브랜치 (2026-12-06~)
+- `develop`: 평소 작업. GitHub push 하면 CI 테스트만.
+- `main`: 배포용. develop 을 main 에 합친 뒤 `bash deploy/k8s/push-minipc.sh`(기본 main) → 미니PC 빌드·롤링. GitHub push 하면 CI 테스트 + GHCR 이미지.
+- 미니PC bare repo 의 `deploy` 브랜치는 빌드 훅이 만드는 내부용(ArgoCD 가 봄). GitHub 에는 없다.

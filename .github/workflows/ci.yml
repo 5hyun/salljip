@@ -1,9 +1,9 @@
-# GitHub 쪽 정식 흐름: 테스트 → GHCR 이미지 → values 태그 갱신(deploy 브랜치) → ArgoCD.
-# 지금은 GitHub 인증이 없어 미니PC bare repo 훅(deploy/k8s/bootstrap/build-deploy.sh)이 같은 일을 한다.
+# 브랜치: develop(작업) → main(배포). main·develop push 와 PR 에서 테스트, main 에서만 GHCR 이미지.
+# 실제 배포는 미니PC bare repo 의 main 브랜치 훅(deploy/k8s/bootstrap/build-deploy.sh)이 한다.
 name: ci
 on:
   push:
-    branches: [main, launch]
+    branches: [main, develop]
   pull_request:
 permissions:
   contents: write
@@ -34,7 +34,8 @@ jobs:
         env: { NEXT_PUBLIC_API_BASE_URL: "", NEXT_PUBLIC_MAP_PROVIDER: none }
   images:
     needs: [api-test, web-test]
-    if: github.event_name == 'push'
+    # 이미지는 main 에 올라갈 때만 만든다(배포는 미니PC 가 main 을 직접 빌드)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.t.outputs.tag }}
@@ -63,16 +64,3 @@ jobs:
             NEXT_PUBLIC_NAVER_MAP_CLIENT_ID=${{ vars.NEXT_PUBLIC_NAVER_MAP_CLIENT_ID }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
-  bump:
-    needs: images
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: deploy 브랜치에 이미지 태그 커밋
-        run: |
-          TAG=${{ needs.images.outputs.tag }}
-          git checkout -B deploy
-          sed -i -E "s/api: \{ tag: [^ ]+ \}/api: { tag: $TAG }/; s/web: \{ tag: [^ ]+ \}/web: { tag: $TAG }/" deploy/k8s/values-minipc.yaml
-          # GHCR 를 쓸 때는 values-minipc.yaml 의 image.registry 를 ghcr.io/5hyun 으로 바꾼다(RUNBOOK 참고)
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -am "deploy: $TAG"
-          git push -f origin deploy
