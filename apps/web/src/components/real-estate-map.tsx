@@ -101,6 +101,17 @@ function priceLabel(marker: MapMarkerItem) {
   return `${area}${eok(marker.primaryPrice)}`;
 }
 
+// 클릭으로 지도를 옮길 때 순간 이동하지 않고 미끄러지듯 이동·확대한다. "동작 줄이기"를 켠 사용자는 바로 이동.
+function moveSmoothly(map: naver.maps.Map, center: naver.maps.Coord, zoom: number) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    map.setCenter(center);
+    map.setZoom(zoom, false);
+    return;
+  }
+  if (Math.abs(map.getZoom() - zoom) < 0.01) map.panTo(center, { duration: 450, easing: "easeOutCubic" });
+  else map.morph(center, zoom, { duration: 500, easing: "easeOutCubic" });
+}
+
 function clearMarkers(markers: naver.maps.Marker[]) {
   markers.forEach((marker) => marker.setMap(null));
 }
@@ -237,8 +248,7 @@ export default function RealEstateMap({
         summary.textContent = median?.primaryPrice != null ? `중간값 ${eok(median.primaryPrice)}` : "거래 확인 전";
         element.append(district, count, summary);
         element.addEventListener("click", () => {
-          map.setCenter(new naver.maps.LatLng(latitude, longitude));
-          map.setZoom(Math.min(15, map.getZoom() + 2), true);
+          moveSmoothly(map, new naver.maps.LatLng(latitude, longitude), Math.min(15, map.getZoom() + 2));
         });
         return new naver.maps.Marker({
           map,
@@ -320,14 +330,21 @@ export default function RealEstateMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !focus) return;
-    if (map.getZoom() < 16) map.setZoom(16, false);
-    map.setCenter(new naver.maps.LatLng(focus.lat, focus.lng));
-    // 데스크톱은 오른쪽 상세 카드가 지도를 덮으므로, 보이는 영역 가운데에 오도록 민다.
+    const zoom = Math.max(16, map.getZoom());
+    let center: naver.maps.Coord = new naver.maps.LatLng(focus.lat, focus.lng);
+    // 데스크톱은 오른쪽 상세 카드가 지도를 덮으므로, 보이는 영역 가운데에 오도록 목표 중심을 미리 오른쪽으로 민다.
     if (window.matchMedia("(min-width: 901px)").matches) {
       const rootStyle = getComputedStyle(document.documentElement);
       const covered = parseFloat(rootStyle.getPropertyValue("--detail")) + parseFloat(rootStyle.getPropertyValue("--gap"));
-      if (covered > 0) map.panBy(new naver.maps.Point(covered / 2, 0));
+      if (covered > 0) {
+        // 화면 픽셀(지금 줌) 기준으로 계산: 목표 줌에서 covered/2 px 는 지금 줌에서 2^(지금-목표) 배.
+        const projection = map.getProjection();
+        const offset = projection.fromCoordToOffset(center);
+        const dx = (covered / 2) * 2 ** (map.getZoom() - zoom);
+        center = projection.fromOffsetToCoord(new naver.maps.Point(offset.x + dx, offset.y));
+      }
     }
+    moveSmoothly(map, center, zoom);
   }, [focus, mapReady]);
 
   useEffect(() => {

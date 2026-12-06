@@ -190,11 +190,9 @@ b.down, .down { color: var(--down); }
 /* 억/만원 입력 */
 .eok-input { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; }
 .eok-input legend, .month-field legend { padding: 0; margin-bottom: 8px; font-size: 17px; font-weight: 800; }
-.eok-boxes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
-.eok-boxes label { min-width: 0; }
-.eok-boxes label { display: flex; align-items: center; gap: 6px; min-height: 56px; padding: 0 14px; border: 2px solid var(--border-normal); border-radius: var(--radius-md); background: var(--surface); font-weight: 700; color: var(--fg-alternative); }
-.eok-boxes label:focus-within { border-color: var(--accent); }
-.eok-boxes input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 20px; font-weight: 800; color: var(--fg-strong); text-align: right; font-variant-numeric: tabular-nums; }
+.eok-box { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 56px; padding: 0 14px; border: 2px solid var(--border-normal); border-radius: var(--radius-md); background: var(--surface); font-weight: 700; color: var(--fg-alternative); }
+.eok-box:focus-within { border-color: var(--accent); }
+.eok-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 20px; font-weight: 800; color: var(--fg-strong); text-align: right; font-variant-numeric: tabular-nums; }
 .eok-read { margin: 0; color: var(--fg-alternative); font-size: 15px; }
 .form-stack { display: flex; flex-direction: column; gap: 22px; }
 .month-field { min-width: 0; margin: 0; padding: 0; border: 0; }
