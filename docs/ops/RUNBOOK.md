@@ -4,7 +4,7 @@
 - 미니PC `<user>@<서버>` (N100 4코어 / 16GB / 98GB). sudo 없음 → 네이티브 k3s 대신 **k3d**(Docker 안의 k3s v1.31) 클러스터 `mompyeon` 1노드.
 - 바이너리: `~/bin/{k3d,kubectl,helm}` (`export PATH=$HOME/bin:$PATH`). kube API 는 127.0.0.1:6550 (미니PC 안에서만).
 - 포트(LAN 전용, 공유기 포워딩 없음):
-  - 13000 → Traefik Ingress: `/` web, `/api` api (LAN에 여는 포트는 이것 하나)
+  - 3000 → Traefik Ingress: `/` web, `/api` api (LAN에 여는 포트는 이것 하나, 2026-12-06 13000 → 3000)
   - Grafana·레지스트리(5050)·kube API(6550)는 미니PC 안(127.0.0.1)에서만. Grafana 는 `ssh -L 3001:localhost:3001 <user>@<서버> 'kubectl -n observability port-forward svc/grafana 3001:80'` 후 http://localhost:3001
   - 5050 → k3d 로컬 이미지 레지스트리 `k3d-mompyeon-registry.localhost:5050`
 - 영구 데이터: `~/k3d-data` (local-path PVC: PostGIS 10Gi, Prometheus 5Gi, Loki 5Gi, Tempo 5Gi). 클러스터를 지워도 남는다.
@@ -50,7 +50,7 @@ ssh … 'export PATH=$HOME/bin:$PATH; kubectl -n mompyeon top pods; free -m'
 ```
 k3d cluster delete mompyeon        # ~/k3d-data, ~/git 은 남는다
 k3d cluster create mompyeon --servers 1 --agents 0 --api-port 127.0.0.1:6550 \
-  -p "13000:80@loadbalancer" \
+  -p "3000:80@loadbalancer" \
   --volume "$HOME/k3d-data:/var/lib/rancher/k3s/storage@server:0" --volume "$HOME/git:/git@server:0" \
   --registry-use k3d-mompyeon-registry.localhost:5050 --k3s-arg "--kubelet-arg=eviction-hard=memory.available<300Mi@server:0"
 bash ~/k3d-bootstrap/k8s/bootstrap/install.sh && bash ~/k3d-bootstrap/k8s/bootstrap/observability.sh
@@ -71,6 +71,13 @@ bash ~/k3d-bootstrap/k8s/bootstrap/install.sh && bash ~/k3d-bootstrap/k8s/bootst
 
 ## 2026-12-06 포트 정리
 - 사용자 지정: LAN 포트는 13000 하나. serverlb 를 13000:80 + 127.0.0.1:6550 으로 다시 만들고, 레지스트리는 127.0.0.1:5050 으로 다시 만듦(이미지 볼륨 그대로). 예전 컨테이너는 *-old 로 멈춰 둠.
+
+## 2026-12-06 포트 13000 → 3000
+- 사용자 지정: 서비스 포트를 3000 으로. 미니PC nginx 의 다른 사이트(3000)는 사용자가 sites-enabled 에서 뺌(설정 파일은 sites-available 에 남음).
+- `k3d cluster edit --port-add` 는 안 됨: k3d 가 멈춰 둔 `k3d-mompyeon-serverlb-old` 를 로드밸런서로 잡고 다시 켜다 6550 충돌로 실패한다(지금 쓰는 serverlb 는 그대로라 피해 없음).
+- 대신 손으로 다시 만듦: 지금 serverlb 를 `docker commit` → `k3d-mompyeon-serverlb:port3000` 이미지, 옛 컨테이너는 `k3d-mompyeon-serverlb-13000` 으로 이름 바꿔 멈춰 둠, 같은 네트워크·IP(172.21.0.4)·볼륨·재시작 정책으로 `-p 3000:80 -p 127.0.0.1:6550:6443` 새로 띄움.
+  - 되돌리기: `docker rm -f k3d-mompyeon-serverlb && docker rename k3d-mompyeon-serverlb-13000 k3d-mompyeon-serverlb && docker start k3d-mompyeon-serverlb`
+- 공개 주소도 3000 으로: `~/k3d-secrets/build.env`(PUBLIC_SITE_URL, 웹 빌드에 박힘), `~/k3d-secrets/extra.env`(PUBLIC_BASE_URL) 수정(원본 `*.bak-13000`) → secrets.sh → api·worker 재시작 → 웹은 다시 빌드·배포.
 
 ## 브랜치 (2026-12-06~)
 - `develop`: 평소 작업. GitHub push 하면 CI 테스트만.
