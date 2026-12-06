@@ -89,6 +89,13 @@ export function areaLabel(m2: number, unit: "m2" | "py" = "m2") {
   return unit === "py" ? `${b} · ${a}` : `${a} · ${b}`;
 }
 
+/**
+ * 흔히 말하는 "평형"(공급면적 기준) 추정. 실거래 자료에는 전용면적만 있어서
+ * 아파트 평균 전용률(약 75%)로 공급면적을 짐작한다. 59㎡ → 24평형, 84㎡ → 34평형.
+ */
+export const SUPPLY_PER_EXCLUSIVE = 1 / 0.75;
+export function pyeongType(m2: number) { return Math.round(m2 * SUPPLY_PER_EXCLUSIVE * PYEONG_PER_M2); }
+
 /** 핀·칩처럼 짧게: "60㎡" / "18평" */
 export function areaShort(m2: number, unit: "m2" | "py" = "m2") {
   return unit === "py" ? `${Math.round(m2 * PYEONG_PER_M2)}평` : `${Math.round(m2)}㎡`;

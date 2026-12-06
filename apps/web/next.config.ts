@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // 공유 카드 이미지(OG)에 쓰는 한글 글꼴을 standalone 결과물에 같이 넣는다.
   outputFileTracingIncludes: { "/s/[id]/opengraph-image": ["./assets/fonts/**"] },
+  // 예전 주소(/map?...)는 지도가 첫 화면이 되면서 / 로 옮겼다. 공유된 링크를 위해 남긴다(쿼리는 그대로 따라감).
+  async redirects() {
+    return [{ source: "/map", destination: "/", permanent: false }];
+  },
   async rewrites() {
     const tradeRoutes = tradeApiInternalUrl
       ? [

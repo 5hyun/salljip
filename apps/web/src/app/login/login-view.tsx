@@ -32,6 +32,6 @@ export default function LoginView() {
         router.push(me.loggedIn && !me.user.agreed ? `/login/welcome?next=${encodeURIComponent(next)}` : next);
       }} />
     </div>
-    <p className="acc-fine">이메일·전화번호·생년월일은 받지 않아요. 자세한 내용은 <Link href="/privacy">개인정보 처리방침</Link>에 있어요.</p>
+    <p className="acc-fine">이메일·전화번호·생년월일은 저장하지 않아요. 자세한 내용은 <Link href="/privacy">개인정보 처리방침</Link>에 있어요.</p>
   </main>;
 }

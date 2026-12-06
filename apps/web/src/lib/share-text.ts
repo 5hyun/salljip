@@ -32,6 +32,6 @@ export function shareSummary(share: Share): { title: string; lines: string[]; no
     title: String(p.name ?? "단지"),
     lines: latest ? [`최근 ${latest.tradeType === "JEONSE" ? "전세" : "매매"} ${koreanMoney(latest.priceKrw)}`, `${latest.date} · 전용 ${latest.areaM2}㎡`] : ["최근 거래 기록 없음"],
     note: `국토교통부 실거래가 · 기준일 ${String(p.dataAsOf ?? "")}`,
-    href: p.complexId ? `/complex/${String(p.complexId)}` : "/map",
+    href: p.complexId ? `/complex/${String(p.complexId)}` : "/",
   };
 }

@@ -7,8 +7,8 @@ export type Account = {
   id: string; provider: string; nickname: string; agreed: boolean; marketingOptIn: boolean;
   easyLanguage: boolean; largeText: boolean; alertsEnabled: boolean; showComplexBadge: boolean; communityStatus: string; createdAt: string;
 };
-export type MeState = { loggedIn: false } | { loggedIn: true; user: Account; verifiedBuildingId: string };
-export type ProviderInfo = { id: "kakao" | "naver" | "apple" | "dev"; label: string; available: boolean };
+export type MeState = { loggedIn: false } | { loggedIn: true; user: Account; verifiedBuildingId: string; identityVerified?: boolean };
+export type ProviderInfo = { id: "kakao" | "naver" | "apple" | "dev" | "local"; label: string; available: boolean };
 export type CompareList = { id: string; buildingIds: string[]; createdAt: string };
 export type SavedResult = { id: string; kind: "THEN" | "COMPARE"; title: string; params: Record<string, unknown>; createdAt: string };
 export type DeletionPreview = { favorites: number; compareLists: number; savedResults: number; notifications: number; posts: number; comments: number; verifiedComplex: boolean };
@@ -35,6 +35,20 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
 export const getMe = () => api<MeState>("/api/v1/auth/me");
 export const getProviders = () => api<ProviderInfo[]>("/api/v1/auth/providers");
 export const devLogin = (nickname: string) => api<{ user: Account }>("/api/v1/auth/dev-login", { method: "POST", json: { nickname } });
+// 아이디·비밀번호. 비밀번호는 이 요청 본문으로만 오가고(HTTPS 필요) 브라우저에 저장하지 않는다.
+export const localSignup = (username: string, password: string) =>
+  api<{ user: Account }>("/api/v1/auth/local/signup", { method: "POST", json: { username, password }, cache: "no-store" });
+export const localLogin = (username: string, password: string) =>
+  api<{ user: Account }>("/api/v1/auth/local/login", { method: "POST", json: { username, password }, cache: "no-store" });
+// 휴대폰 본인인증(PASS 등, 포트원). storeId·channelKey는 공개값이고 비밀키는 서버에만 있다.
+export type IdentityConfig = { enabled: false } | { enabled: true; storeId: string; channelKey: string };
+export const getIdentityConfig = () => api<IdentityConfig>("/api/v1/auth/identity/config");
+export const startIdentity = (purpose: "signup" | "reset") =>
+  api<{ identityVerificationId: string }>("/api/v1/auth/identity/start", { method: "POST", json: { purpose }, cache: "no-store" });
+export const completeIdentity = (identityVerificationId: string) =>
+  api<{ verified: boolean }>("/api/v1/auth/identity/complete", { method: "POST", json: { identityVerificationId }, cache: "no-store" });
+export const resetPassword = (identityVerificationId: string, username: string, password: string) =>
+  api<{ ok: boolean }>("/api/v1/auth/local/reset", { method: "POST", json: { identityVerificationId, username, password }, cache: "no-store" });
 export const logout = () => api<{ ok: boolean }>("/api/v1/auth/logout", { method: "POST" });
 export const agree = (body: { terms: boolean; privacy: boolean; marketing: boolean; nickname: string }) =>
   api<{ ok: boolean }>("/api/v1/me/agreement", { method: "POST", json: body });

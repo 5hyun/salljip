@@ -1,11 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Calculator, ChevronRight, CircleAlert, History, MapPin, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calculator, ChevronRight, ChevronsRight, CircleAlert, ExternalLink, History, MapPin, X } from "lucide-react";
+import { useOverlayScrollbar } from "@/lib/use-overlay-scrollbar";
 import { CompareButton, FavoriteButton } from "@/components/account/save-button";
-import { useSettings } from "@/lib/settings";
-import { areaLabel, eok, TRANSACTION_LABELS, changeLabel, changeTone, floorLabel, fullMoney, monthLabel, percentChange, shortDate, tradePrice } from "@/lib/format";
+import { updateSettings, useSettings } from "@/lib/settings";
+import { areaLabel, areaShort, eok, pyeongType, TRANSACTION_LABELS, changeLabel, changeTone, floorLabel, fullMoney, monthLabel, percentChange, shortDate, tradePrice } from "@/lib/format";
 import { AssignedSchools, type Loadable } from "@/components/school-panel";
 import type { BuildingSchoolsResponse, Candidate, MapListing, MapMode, SchoolPin, Trade } from "@/lib/types";
 import { PROPERTY_TYPE_LABEL } from "@/lib/types";
@@ -13,6 +15,12 @@ import { PROPERTY_TYPE_LABEL } from "@/lib/types";
 const MapPriceChart = dynamic(() => import("@/components/map-price-chart"), {
   ssr: false,
   loading: () => <div className="detail-chart-loading">가격 흐름을 불러오는 중…</div>,
+});
+
+// "단지 자세히 보기"를 누르면 패널을 넓혀 단지 화면 내용을 그대로 보여 준다(페이지 이동 없음).
+const ComplexDetailView = dynamic(() => import("@/components/complex/complex-detail"), {
+  ssr: false,
+  loading: () => <div className="cx-embedded" aria-busy="true"><div className="skeleton-block" /><div className="skeleton-block short" /></div>,
 });
 
 const longDate = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long", day: "numeric" });
@@ -27,7 +35,7 @@ export default function DetailPanel({
   mode,
   listing,
   candidate,
-  trades,
+  trades: allTrades,
   historyMonth,
   dataAsOf,
   mobileOpen,
@@ -35,6 +43,9 @@ export default function DetailPanel({
   onGoToPast,
   schools,
   onSelectSchool,
+  wide = false,
+  onToggleWide,
+  onCollapse,
 }: {
   mode: MapMode;
   listing: MapListing | null;
@@ -48,39 +59,91 @@ export default function DetailPanel({
   /** "지금" 모드에서만 넘긴다. null 이면 배정 초등학교 영역을 그리지 않는다. */
   schools: Loadable<BuildingSchoolsResponse> | null;
   onSelectSchool: (school: SchoolPin) => void;
+  /** 넓게 보기(단지 자세히). */
+  wide?: boolean;
+  onToggleWide?: () => void;
+  /** 데스크톱에서 패널 접기. */
+  onCollapse?: () => void;
 }) {
-  const { unit } = useSettings();
+  const { unit, areaChip } = useSettings();
+  const panelRef = useRef<HTMLElement>(null);
+  useOverlayScrollbar(panelRef);
   const building = mode === "CURRENT" ? listing?.building : candidate?.building;
-  const latest = mode === "CURRENT" ? listing?.latestTrade ?? null : null;
-  const change = listing ? percentChange(listingPrice(listing, "latest") ?? 0, listingPrice(listing, "previous")) : null;
+  // 평수 필터. ㎡(전용면적 반올림)로 묶거나, 흔히 말하는 평형(추정)으로 묶는다. 단지나 보기 방식이 바뀌면 "전체"로.
+  const groupLabel = (key: number) => areaChip === "type" ? `${key}평형` : areaShort(key, "m2");
+  const [areaPick, setAreaPick] = useState<{ buildingId: string; view: "m2" | "type"; area: number } | null>(null);
+  const area = areaPick && areaPick.buildingId === building?.id && areaPick.view === areaChip ? areaPick.area : null;
+  const areas = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const t of allTrades) {
+      const key = areaChip === "type" ? pyeongType(t.areaM2) : Math.round(t.areaM2);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => a[0] - b[0]);
+  }, [allTrades, areaChip]);
+  const trades = useMemo(() => area === null ? allTrades
+    : allTrades.filter((t) => (areaChip === "type" ? pyeongType(t.areaM2) : Math.round(t.areaM2)) === area), [allTrades, area, areaChip]);
+  const latestOfArea = area === null ? null
+    : trades.slice().sort((a, b) => b.contractDate.localeCompare(a.contractDate))[0] ?? null;
+  const latest = mode === "CURRENT" ? (area === null ? listing?.latestTrade ?? null : latestOfArea) : null;
+  const change = area !== null ? null : listing ? percentChange(listingPrice(listing, "latest") ?? 0, listingPrice(listing, "previous")) : null;
   const facts = building ? [
     building.propertyType ? PROPERTY_TYPE_LABEL[building.propertyType] : null,
     building.builtYear > 0 ? `${building.builtYear}년 준공 · ${new Date().getFullYear() - building.builtYear}년차` : null,
     building.households > 0 ? `${fullMoney.format(building.households)}세대` : null,
   ].filter(Boolean) : [];
 
-  return <aside className={`detail-panel ${mobileOpen ? "mobile-open" : ""} ${building ? "" : "is-empty"}`} aria-label="선택한 단지 정보">
+  return <aside ref={panelRef} className={`detail-panel ${mobileOpen ? "mobile-open" : ""} ${building ? "" : "is-empty"} ${wide && building ? "wide" : ""}`}
+    aria-label="선택한 단지 정보">
     <div className="detail-grabber" aria-hidden="true" />
     <button type="button" className="detail-close" onClick={onClose} aria-label="닫기"><X size={19} aria-hidden="true" /></button>
+    {onCollapse && building ? <button type="button" className="panel-collapse right" onClick={onCollapse} aria-label="상세 패널 접기" title="패널 접기">
+      <ChevronsRight size={18} aria-hidden="true" />
+    </button> : null}
 
     {!building ? <div className="detail-placeholder">
       <h2>마음에 드는 단지를 눌러보세요</h2>
       <p>지도 위 가격표를 누르면 최근 거래와 가격 흐름을 보여드려요.</p>
-    </div> : <>
+    </div> : wide ? <>
+      <div className="wide-tools">
+        <button type="button" className="ghost-btn" onClick={onToggleWide}><ArrowLeft size={16} aria-hidden="true" />간단히 보기</button>
+        <Link className="ghost-btn" href={`/complex/${building.id}`} target="_blank"><ExternalLink size={16} aria-hidden="true" />새 창</Link>
+      </div>
+      <ComplexDetailView id={building.id} embedded />
+    </> : <>
       <header className="detail-head">
         <h2>{building.name}</h2>
         <p><MapPin size={14} aria-hidden="true" />{building.address}</p>
         {facts.length > 0 ? <ul className="detail-facts">{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul> : null}
         <div className="detail-actions">
-          <Link className="detail-more" href={`/complex/${building.id}`}>단지 자세히 보기<ChevronRight size={16} aria-hidden="true" /></Link>
+          {onToggleWide ? <button type="button" className="detail-more" onClick={onToggleWide} aria-expanded={false}>단지 자세히 보기<ChevronRight size={16} aria-hidden="true" /></button>
+            : <Link className="detail-more" href={`/complex/${building.id}`}>단지 자세히 보기<ChevronRight size={16} aria-hidden="true" /></Link>}
           <CompareButton buildingId={building.id} />
           <FavoriteButton buildingId={building.id} buildingName={building.name} />
         </div>
       </header>
 
+      {areas.length > 1 ? <div className="area-filter">
+        <div className="area-filter-head">
+          <span id="area-filter-label">평수별로 보기</span>
+          <div className="seg small" role="group" aria-label="평수 표시 방식">
+            <button type="button" aria-pressed={areaChip === "type"} onClick={() => updateSettings({ areaChip: "type" })}>평형</button>
+            <button type="button" aria-pressed={areaChip === "m2"} onClick={() => updateSettings({ areaChip: "m2" })}>㎡</button>
+          </div>
+        </div>
+        <div className="chips-row" role="group" aria-labelledby="area-filter-label">
+          <button type="button" className="chip" aria-pressed={area === null} onClick={() => setAreaPick(null)}>전체 <small>{allTrades.length}</small></button>
+          {areas.map(([key, n]) => <button key={key} type="button" className="chip" aria-pressed={area === key}
+            onClick={() => building && setAreaPick({ buildingId: building.id, view: areaChip, area: key })}>
+            {groupLabel(key)} <small>{n}</small>
+          </button>)}
+        </div>
+        {areaChip === "type" ? <p className="area-filter-note">평형은 전용면적으로 짐작한 값이라 실제 분양 평형과 1~2평 다를 수 있어요.</p> : null}
+      </div> : null}
+
       {mode === "CURRENT" && latest ? <>
         <div className="price-hero">
-          <span>최근 {TRANSACTION_LABELS[latest.transactionType]} 실거래가</span>
+          <span>{area !== null ? `${groupLabel(area)} ` : ""}최근 {TRANSACTION_LABELS[latest.transactionType]} 실거래가</span>
           <strong>{tradePrice(latest, eok)}</strong>
           <div className="price-hero-sub">
             <small>{areaLabel(latest.areaM2, unit)} · {floorLabel(latest.floor)} · {longDate.format(new Date(`${latest.contractDate}T00:00:00+09:00`))}</small>
@@ -99,7 +162,7 @@ export default function DetailPanel({
         </Link> : null}
       </> : null}
 
-      {mode === "CURRENT" && listing && !latest ? <div className="price-hero unavailable">
+      {mode === "CURRENT" && listing && !latest && area === null ? <div className="price-hero unavailable">
         <span>최근 실거래가</span>
         <strong>거래 기록이 없어요</strong>
         <div className="price-hero-sub"><small>지금 고른 가격·면적 조건에서는 신고된 거래가 없어요.</small></div>

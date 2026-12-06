@@ -11,6 +11,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@portone/browser-sdk": "^0.2.1",
     "echarts": "^6.1.0",
     "lucide-react": "^1.74.0",
     "maplibre-gl": "^6.19.0",

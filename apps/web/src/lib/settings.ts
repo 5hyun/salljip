@@ -5,10 +5,11 @@ import { useSyncExternalStore } from "react";
 /**
  * 이 기기에만 저장하는 화면 설정. 서버로 보내지 않는다.
  * unit: 면적 단위(㎡·평) / introSeen: 첫 방문 소개 한 줄을 봤는지
+ * areaChip: 단지 상세 평수 필터를 ㎡로 볼지, 흔히 말하는 평형으로 볼지
  */
-export type Settings = { unit: "m2" | "py"; introSeen: boolean };
+export type Settings = { unit: "m2" | "py"; introSeen: boolean; areaChip: "m2" | "type" };
 const KEY = "mompyeon-settings-v1";
-const DEFAULTS: Settings = { unit: "m2", introSeen: false };
+const DEFAULTS: Settings = { unit: "m2", introSeen: false, areaChip: "type" };
 let cache: Settings | null = null;
 const listeners = new Set<() => void>();
 

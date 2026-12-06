@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ChevronDown, CircleAlert, ExternalLink, History, LoaderCircle, MapPin, Search, X } from "lucide-react";
+import { ChevronDown, ChevronsLeft, ChevronsRight, CircleAlert, List, ExternalLink, History, LoaderCircle, MapPin, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import AppHeader from "@/components/shell/app-header";
 import { useSettings } from "@/lib/settings";
+import { useOverlayScrollbar } from "@/lib/use-overlay-scrollbar";
 import DetailPanel from "@/components/detail-panel";
 import FilterBar from "@/components/filter-bar";
 import SchoolPanel, { type Loadable } from "@/components/school-panel";
@@ -152,6 +153,23 @@ export default function MapExplorer({ start = {} }: { start?: MapStart }) {
   const [viewport, setViewport] = useState<MapViewport | null>(null);
   const [sheet, setSheet] = useState<SheetSize>("peek");
   const [detailOpen, setDetailOpen] = useState(false);
+  // 데스크톱: 왼쪽 목록·오른쪽 상세 접기, 상세 넓게 보기(단지 자세히).
+  const [listCollapsed, setListCollapsed] = useState(false);
+  const [detailCollapsed, setDetailCollapsed] = useState(false);
+  const [detailWide, setDetailWide] = useState(false);
+  const resultListRef = useRef<HTMLDivElement>(null);
+  const autoFoldedListRef = useRef(false);
+  // 넓게 보기: 화면이 좁으면 지도가 너무 줄지 않게 왼쪽 목록을 잠시 접고, 돌아오면 다시 편다.
+  const toggleDetailWide = () => {
+    if (!detailWide) {
+      if (!listCollapsed && window.innerWidth < 1500) { autoFoldedListRef.current = true; setListCollapsed(true); }
+    } else if (autoFoldedListRef.current) {
+      autoFoldedListRef.current = false;
+      setListCollapsed(false);
+    }
+    setDetailWide(!detailWide);
+  };
+  useOverlayScrollbar(resultListRef);
   const [searchQuery, setSearchQuery] = useState(start.q ?? "");
   const [mapStyle, setMapStyle] = useState<MapStyleId>("NORMAL");
   const [error, setError] = useState<string | null>(null);
@@ -382,6 +400,7 @@ export default function MapExplorer({ start = {} }: { start?: MapStart }) {
 
   function selectApartment(id: string) {
     setSelectedId(id);
+    setDetailCollapsed(false);
     setSelectedSchool(null);
     setDetailOpen(true);
     // 목록·마커 어느 쪽에서 골라도 그 단지를 지도 가운데로 부드럽게 옮긴다.
@@ -392,6 +411,7 @@ export default function MapExplorer({ start = {} }: { start?: MapStart }) {
 
   function selectSchool(school: SchoolPin) {
     setSelectedSchool(school);
+    setDetailCollapsed(false);
     setDetailOpen(true);
     setFocus({ lat: school.lat, lng: school.lng, key: Date.now() });
   }
@@ -421,7 +441,10 @@ export default function MapExplorer({ start = {} }: { start?: MapStart }) {
   const budgetKrw = historyForm.equityKrw + historyForm.loanKrw;
   const hiddenCount = Math.max(0, markers.length - LIST_LIMIT);
 
-  return <div className={`map-app ${mode === "PAST" ? "past-mode" : "current-mode"} sheet-${sheet}`}>
+  const hasDetail = Boolean(selectedSchool || selectedId);
+  const layoutClass = [listCollapsed ? "list-collapsed" : "", detailCollapsed && hasDetail ? "detail-collapsed" : "",
+    detailWide && !detailCollapsed && selectedId && !selectedSchool ? "detail-wide" : ""].filter(Boolean).join(" ");
+  return <div className={`map-app ${mode === "PAST" ? "past-mode" : "current-mode"} sheet-${sheet} ${layoutClass}`}>
     <a href="#map-workspace" className="skip-link">지도 탐색으로 건너뛰기</a>
     <AppHeader className="map-header">
       <div className="mode-switch" role="group" aria-label="지도 시점">
@@ -431,7 +454,10 @@ export default function MapExplorer({ start = {} }: { start?: MapStart }) {
     </AppHeader>
 
     <main className="map-workspace" id="map-workspace">
-      <aside className="list-panel" aria-label="단지 목록">
+      <aside className="list-panel" aria-label="단지 목록" inert={listCollapsed || undefined}>
+        <button type="button" className="panel-collapse left" onClick={() => setListCollapsed(true)} aria-label="단지 목록 접기" title="목록 접기">
+          <ChevronsLeft size={18} aria-hidden="true" />
+        </button>
         <button type="button" className="sheet-grabber" onClick={() => setSheet((current) => NEXT_SHEET[current])} aria-label={sheet === "full" ? "목록 접기" : "목록 더 펼치기"}><i aria-hidden="true" /></button>
         <div className="list-head">
           <h1>{mode === "PAST"
@@ -450,7 +476,7 @@ export default function MapExplorer({ start = {} }: { start?: MapStart }) {
           {isPending ? <i className="list-progress" aria-hidden="true" /> : null}
         </div>
 
-        <div className="result-list">
+        <div className="result-list" ref={resultListRef}>
           {markers.length === 0 && isPending ? Array.from({ length: 6 }, (_, index) => <div className="skeleton-row" key={index} aria-hidden="true"><span><i /><i /></span><i /></div>) : null}
           {markers.length === 0 && !isPending ? <div className="empty-state">
             <strong>조건에 맞는 집이 아직 없어요</strong>
@@ -553,6 +579,7 @@ export default function MapExplorer({ start = {} }: { start?: MapStart }) {
         mobileOpen={detailOpen}
         onClose={() => { setSelectedSchool(null); setDetailOpen(false); }}
         onSelectBuilding={selectZoneBuilding}
+        onCollapse={() => setDetailCollapsed(true)}
       /> : null}
       {(!isMobile || detailOpen) && !selectedSchool ? <DetailPanel
         mode={mode}
@@ -566,7 +593,16 @@ export default function MapExplorer({ start = {} }: { start?: MapStart }) {
         onGoToPast={goToPast}
         schools={mode === "CURRENT" && selectedId ? (buildingSchools?.id === selectedId ? buildingSchools : { status: "loading" }) : null}
         onSelectSchool={selectSchool}
+        wide={detailWide}
+        onToggleWide={toggleDetailWide}
+        onCollapse={() => setDetailCollapsed(true)}
       /> : null}
+      {listCollapsed ? <button type="button" className="panel-reopen left" onClick={() => { autoFoldedListRef.current = false; setListCollapsed(false); }} aria-label="단지 목록 펼치기">
+        <ChevronsRight size={16} aria-hidden="true" /><List size={16} aria-hidden="true" /><span>목록</span>
+      </button> : null}
+      {detailCollapsed && hasDetail ? <button type="button" className="panel-reopen right" onClick={() => setDetailCollapsed(false)} aria-label="상세 패널 펼치기">
+        <ChevronsLeft size={16} aria-hidden="true" /><span>상세</span>
+      </button> : null}
     </main>
 
   </div>;

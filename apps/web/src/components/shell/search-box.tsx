@@ -12,7 +12,7 @@ function toOptions(r: SearchResult): Option[] {
   return [
     ...r.complexes.map((c) => ({ key: `c${c.id}`, href: `/complex/${c.id}`, icon: "complex" as const, title: c.name,
       sub: [c.umdName ?? c.regionName, c.builtYear ? `${c.builtYear}년` : null, c.latestSaleKrw ? `최근 매매 ${eok(c.latestSaleKrw)}` : null].filter(Boolean).join(" · ") })),
-    ...r.places.map((p) => ({ key: `p${p.regionCode}${p.umdName}`, href: `/map?${new URLSearchParams({ lat: String(p.latitude), lng: String(p.longitude) })}`, icon: "place" as const,
+    ...r.places.map((p) => ({ key: `p${p.regionCode}${p.umdName}`, href: `/?${new URLSearchParams({ lat: String(p.latitude), lng: String(p.longitude) })}`, icon: "place" as const,
       title: p.umdName, sub: `${p.regionName} · 단지 ${p.complexCount}곳` })),
     ...r.schools.map((s) => ({ key: `s${s.id}`, href: `/school/${s.id}`, icon: "school" as const, title: s.name, sub: s.address ?? s.level })),
   ];
@@ -48,7 +48,7 @@ export default function SearchBox({ autoFocus = false, placeholder = "단지 이
 
   function go(option: Option | undefined) {
     if (!option) {
-      if (trimmed) router.push(`/map?${new URLSearchParams({ q: trimmed })}`);
+      if (trimmed) router.push(`/?${new URLSearchParams({ q: trimmed })}`);
       return;
     }
     setOpen(false);

@@ -190,7 +190,7 @@ export default function RealEstateMap({
       mapRef.current = map;
       // 데스크톱에서는 오른쪽 상세 카드가 지도를 덮으므로, 보이는 영역 가운데로 시작 위치를 옮긴다.
       if (window.matchMedia("(min-width: 901px)").matches) {
-        const rootStyle = getComputedStyle(document.documentElement);
+        const rootStyle = getComputedStyle(containerRef.current);
         const covered = parseFloat(rootStyle.getPropertyValue("--detail")) + parseFloat(rootStyle.getPropertyValue("--gap"));
         if (covered > 0) map.panBy(new naver.maps.Point(covered / 2, 0));
       }
@@ -214,6 +214,15 @@ export default function RealEstateMap({
       mapRef.current = null;
     };
   }, [disabledReason]);
+
+  // 왼쪽 목록을 접고 펴면 지도 칸 크기가 바뀐다 → 지도 캔버스도 맞춘다.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !mapReady) return;
+    const observer = new ResizeObserver(() => mapRef.current?.autoResize());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [mapReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -330,11 +339,12 @@ export default function RealEstateMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !focus) return;
-    const zoom = Math.max(16, map.getZoom());
+    const zoom = map.getZoom(); // 단지·학교로 옮길 때 줌은 사용자가 둔 그대로
     let center: naver.maps.Coord = new naver.maps.LatLng(focus.lat, focus.lng);
     // 데스크톱은 오른쪽 상세 카드가 지도를 덮으므로, 보이는 영역 가운데에 오도록 목표 중심을 미리 오른쪽으로 민다.
     if (window.matchMedia("(min-width: 901px)").matches) {
-      const rootStyle = getComputedStyle(document.documentElement);
+      // 상세 패널이 넓어지거나 접히면 .map-app 의 --detail 이 바뀐다(문서 전체 값이 아니라 지도 쪽 값을 읽는다).
+      const rootStyle = getComputedStyle(containerRef.current ?? document.documentElement);
       const covered = parseFloat(rootStyle.getPropertyValue("--detail")) + parseFloat(rootStyle.getPropertyValue("--gap"));
       if (covered > 0) {
         // 화면 픽셀(지금 줌) 기준으로 계산: 목표 줌에서 covered/2 px 는 지금 줌에서 2^(지금-목표) 배.
@@ -359,21 +369,28 @@ export default function RealEstateMap({
         const selected = school.id === selectedSchoolId;
         const element = document.createElement("button");
         element.type = "button";
-        element.className = `school-marker ${selected ? "selected" : ""}`;
-        element.setAttribute("aria-label", `${school.name}, 초등학교, 통학구역 아파트·빌라 보기`);
+        element.className = `school-marker ${school.innovation ? "innovation" : ""} ${selected ? "selected" : ""}`;
+        element.setAttribute("aria-label", `${school.name}, 초등학교${school.innovation ? ", 서울형 혁신미래학교" : ""}, 통학구역 아파트·빌라 보기`);
         const badge = document.createElement("i");
         badge.setAttribute("aria-hidden", "true");
         badge.textContent = "초";
         const name = document.createElement("span");
         name.textContent = school.name.replace(/^서울/, "").replace(/등학교$/, "");
         element.append(badge, name);
+        // 혁신학교는 색만이 아니라 "혁신" 글자 꼬리표로도 구분한다.
+        if (school.innovation) {
+          const tag = document.createElement("b");
+          tag.setAttribute("aria-hidden", "true");
+          tag.textContent = "혁신";
+          element.append(tag);
+        }
         element.addEventListener("click", () => onSelectSchoolRef.current(school));
         return new naver.maps.Marker({
           map,
           position: new naver.maps.LatLng(school.lat, school.lng),
           icon: { content: element, anchor: naver.maps.Position.CENTER },
           clickable: true,
-          zIndex: selected ? 40 : 8,
+          zIndex: selected ? 40 : school.innovation ? 12 : 8,
         });
       });
     };

@@ -2,11 +2,25 @@
    globals.css 토큰만 쓴다. 한 손 모바일 기준: 한 줄 배치, 누르는 곳 44px 이상, 본문 15px 이상. */
 
 /* 공통 머리줄 */
-.shell-header { grid-template-columns: auto 1fr auto; position: sticky; top: 0; }
+.shell-header { grid-template-columns: auto 1fr auto auto; position: sticky; top: 0; }
 .shell-header .brand { color: inherit; text-decoration: none; min-height: 44px; }
 .shell-slot { display: flex; justify-content: center; min-width: 0; }
 .shell-spacer { display: block; }
-.shell-tools { display: flex; align-items: center; gap: 6px; }
+.shell-tools { position: relative; display: flex; align-items: center; gap: 2px; }
+.shell-nav { display: flex; align-items: center; gap: 2px; }
+.shell-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: var(--fg-alternative); font-size: 15px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.shell-nav a[aria-current="page"] { color: var(--fg-strong, var(--fg-normal)); background: var(--fill); }
+.shell-menu-btn { border: 0; background: transparent; cursor: pointer; }
+.shell-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 1500; width: 240px; padding: 8px; border: 1px solid var(--line, transparent); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-lg); overscroll-behavior: contain; }
+.shell-menu ul { margin: 0; padding: 0; list-style: none; }
+.shell-menu a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--fg-normal); font-size: 16px; font-weight: 600; text-decoration: none; }
+.shell-menu a[aria-current="page"] { background: var(--fill); }
+.shell-menu-more { margin-top: 6px !important; padding-top: 6px !important; border-top: 1px solid var(--line, var(--fill)); }
+.shell-menu-more a { min-height: 40px; color: var(--fg-alternative); font-size: 14px; font-weight: 550; }
+@media (hover: hover) { .shell-nav a:hover, .shell-menu a:hover { background: var(--fill); } }
+:where(.shell-nav a, .shell-menu a, .shell-menu-btn):focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+/* 넓으면 메뉴를 펼쳐 두고 버튼은 '더보기'로만, 좁으면 버튼 하나로 */
+@media (max-width: 1099px) { .shell-nav { display: none; } }
 .shell-me { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: var(--fg-normal); }
 .shell-me:hover { background: var(--fill); }
 :where(.shell-me, .brand):focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
@@ -68,26 +82,6 @@
 .seg.small button { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .select-inline select { min-height: 40px; padding: 0 12px; border: 1px solid var(--border-normal); border-radius: var(--radius-sm); background: var(--surface); font: inherit; font-size: 15px; color: var(--fg-normal); }
 .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-/* 처음 화면 */
-.home-main { max-width: 560px; margin: 0 auto; padding: 28px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
-.home-intro { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 12px 14px; border-radius: var(--radius-md); background: var(--brand-soft); color: var(--fg-normal); font-size: 15px; }
-.home-intro button { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; margin: -4px -6px -4px auto; border: 0; background: transparent; color: var(--fg-alternative); cursor: pointer; border-radius: 999px; }
-.home-actions { display: grid; gap: 12px; }
-.home-action {
-  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; min-height: 88px; padding: 18px 18px;
-  border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-md); color: var(--fg-strong); text-decoration: none;
-}
-.home-action strong { display: block; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
-.home-action small { display: block; margin-top: 2px; color: var(--fg-alternative); font-size: 15px; font-weight: 550; }
-.home-action.now > svg:first-child { color: var(--brand); }
-.home-action.then > svg:first-child { color: var(--past); }
-.home-action:hover { box-shadow: var(--shadow-lg); }
-.home-action:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent); outline-offset: 3px; }
-.home-loan { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: var(--fg-alternative); font-size: 15px; font-weight: 650; text-decoration: none; }
-.home-foot { margin-top: 24px; color: var(--fg-assistive); font-size: 13px; }
-.home-foot p { margin: 4px 0; }
-.home-foot a { color: var(--fg-alternative); }
 
 /* 검색 */
 .search-box { position: relative; }
@@ -176,6 +170,14 @@ b.down, .down { color: var(--down); }
 .eok-input legend, .month-field legend { padding: 0; margin-bottom: 8px; font-size: 17px; font-weight: 800; }
 .eok-box { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 56px; padding: 0 14px; border: 2px solid var(--border-normal); border-radius: var(--radius-md); background: var(--surface); font-weight: 700; color: var(--fg-alternative); }
 .eok-box:focus-within { border-color: var(--accent); }
+.eok-row { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 8px; }
+.eok-steps { display: grid; grid-template-rows: 1fr 1fr; overflow: hidden; border: 2px solid var(--border-normal); border-radius: var(--radius-md); background: var(--surface); }
+.eok-steps .eok-step + .eok-step { border-top: 1px solid var(--border-normal); }
+.eok-step { display: grid; place-items: center; min-height: 26px; padding: 0; border: 0; border-radius: 0; background: var(--surface); color: var(--fg-strong); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .eok-step:not(:disabled):hover { background: var(--fill); } }
+.eok-step:not(:disabled):active { background: var(--fill-strong); }
+.eok-step:disabled { color: var(--fg-alternative); opacity: 0.4; cursor: default; }
+.eok-step:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
 .eok-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 20px; font-weight: 800; color: var(--fg-strong); text-align: right; font-variant-numeric: tabular-nums; }
 .eok-read { margin: 0; color: var(--fg-alternative); font-size: 15px; }
 .form-stack { display: flex; flex-direction: column; gap: 22px; }
@@ -275,3 +277,10 @@ b.down, .down { color: var(--down); }
 /* 대출 계산기 금리 자동 입력 */
 .rate-autofill { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-md); background: var(--surface-muted); }
 .rate-fill-btn { align-self: flex-start; min-height: 44px; padding: 0 16px; border: 1px solid var(--border-normal); border-radius: 999px; background: var(--surface); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* 단지 상세: 평수 필터 */
+.area-filter { display: grid; gap: 6px; margin: 4px 0 12px; }
+.area-filter-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.area-filter-head > span { color: var(--fg-alternative); font-size: 14px; font-weight: 650; }
+.area-filter .chip { font-variant-numeric: tabular-nums; }
+.area-filter-note { margin: 0; color: var(--fg-assistive); font-size: 13px; line-height: 1.5; }

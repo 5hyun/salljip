@@ -38,7 +38,7 @@ export default function CartView() {
     <AppHeader />
     <main className="screen-main wide" id="main">
       <h1 className="page-title">비교함</h1>
-      {ids.length === 0 ? <div className="notice-box">아직 담은 단지가 없어요. 단지 화면에서 &lsquo;비교에 담기&rsquo;를 눌러 2~3곳을 담아 보세요. <Link href="/map">지도로 가기</Link></div> : <>
+      {ids.length === 0 ? <div className="notice-box">아직 담은 단지가 없어요. 단지 화면에서 &lsquo;비교에 담기&rsquo;를 눌러 2~3곳을 담아 보세요. <Link href="/">지도로 가기</Link></div> : <>
         {ids.length === 1 ? <p className="hint">한 곳 더 담으면 나란히 볼 수 있어요.</p> : null}
         <div className="cart-scroll">
           <table className="cart-tbl">

@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronRight, CircleAlert, MapPin, X } from "lucide-react";
-import { useState } from "react";
+import { ChevronRight, ChevronsRight, CircleAlert, MapPin, X } from "lucide-react";
+import { useOverlayScrollbar } from "@/lib/use-overlay-scrollbar";
+import { useRef, useState } from "react";
 import { fullMoney } from "@/lib/format";
 import type { Building, BuildingSchoolsResponse, PropertyType, SchoolBuildingsResponse, SchoolPin } from "@/lib/types";
 
@@ -31,7 +32,7 @@ export function AssignedSchools({ state, onSelectSchool }: { state: Loadable<Bui
         {state.data.schools.map((item) => <button type="button" className="school-row" key={item.school.id} onClick={() => onSelectSchool(item.school)}>
           <i className="school-badge" aria-hidden="true">초</i>
           <span className="school-row-main">
-            <strong>{item.school.name}</strong>
+            <strong>{item.school.name}{item.school.innovation ? <em className="innov-tag">혁신</em> : null}</strong>
             <small>{[item.school.foundingType, `직선 ${distanceLabel(item.distanceMeters)}`].filter(Boolean).join(" · ")}</small>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
@@ -58,22 +59,29 @@ export default function SchoolPanel({
   mobileOpen,
   onClose,
   onSelectBuilding,
+  onCollapse,
 }: {
   school: SchoolPin;
   state: Loadable<SchoolBuildingsResponse>;
   mobileOpen: boolean;
   onClose: () => void;
   onSelectBuilding: (building: Building) => void;
+  onCollapse?: () => void;
 }) {
+  const panelRef = useRef<HTMLElement>(null);
+  useOverlayScrollbar(panelRef);
   const [shown, setShown] = useState<Record<string, number>>({});
   const buildings = state.status === "ready" ? state.data.buildings : [];
   const noZoneReason = school.foundingType === "사립" || school.foundingType === "국립"
     ? `${school.foundingType} 초등학교는 통학구역이 없어요.`
     : "이 학교의 통학구역 정보를 찾지 못했어요.";
 
-  return <aside className={`detail-panel ${mobileOpen ? "mobile-open" : ""}`} aria-label="선택한 초등학교 정보">
+  return <aside ref={panelRef} className={`detail-panel ${mobileOpen ? "mobile-open" : ""}`} aria-label="선택한 초등학교 정보">
     <div className="detail-grabber" aria-hidden="true" />
     <button type="button" className="detail-close" onClick={onClose} aria-label="닫기"><X size={19} aria-hidden="true" /></button>
+    {onCollapse ? <button type="button" className="panel-collapse right" onClick={onCollapse} aria-label="상세 패널 접기" title="패널 접기">
+      <ChevronsRight size={18} aria-hidden="true" />
+    </button> : null}
 
     <header className="detail-head">
       <h2>{school.name}</h2>
@@ -81,6 +89,7 @@ export default function SchoolPanel({
       <ul className="detail-facts">
         <li>초등학교</li>
         {school.foundingType ? <li>{school.foundingType}</li> : null}
+        {school.innovation ? <li className="innov">서울형 혁신미래학교</li> : null}
       </ul>
     </header>
 

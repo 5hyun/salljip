@@ -63,7 +63,8 @@ function PriceCardView({ card, kind, unit, dataAsOf }: { card: PriceCard; kind: 
   </section>;
 }
 
-export default function ComplexDetailView({ id }: { id: string }) {
+/** embedded: 지도 오른쪽 넓힌 패널 안에서 쓸 때. 머리줄·"지도로" 링크 없이 내용만. */
+export default function ComplexDetailView({ id, embedded = false }: { id: string; embedded?: boolean }) {
   const { unit } = useSettings();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -156,7 +157,9 @@ export default function ComplexDetailView({ id }: { id: string }) {
     }
   }
 
-  if (error) return <div className="screen"><AppHeader /><main className="screen-main"><div className="notice-box" role="alert"><CircleAlert size={18} aria-hidden="true" />{error} <Link href="/map">지도로 돌아가기</Link></div></main></div>;
+  if (error && embedded) return <div className="notice-box" role="alert"><CircleAlert size={18} aria-hidden="true" />{error}</div>;
+  if (!detail && embedded) return <div className="cx-embedded" aria-busy="true"><div className="skeleton-block" /><div className="skeleton-block short" /></div>;
+  if (error) return <div className="screen"><AppHeader /><main className="screen-main"><div className="notice-box" role="alert"><CircleAlert size={18} aria-hidden="true" />{error} <Link href="/">지도로 돌아가기</Link></div></main></div>;
   if (!detail) return <div className="screen"><AppHeader /><main className="screen-main" aria-busy="true"><div className="skeleton-block" /><div className="skeleton-block short" /></main></div>;
 
   const info = detail.info;
@@ -169,12 +172,13 @@ export default function ComplexDetailView({ id }: { id: string }) {
     ...(p ? { month: p.date.slice(0, 7), price: String(p.priceKrw), area: String(p.areaM2) } : card ? { area: String(card.latest.areaM2), month: `${new Date().getFullYear() - 5}-${String(new Date().getMonth() + 1).padStart(2, "0")}` } : {}),
   })}`;
 
-  return <div className="screen complex-screen">
-    <AppHeader />
-    <main className="screen-main" id="main">
-      <nav className="crumbs"><Link href={`/map?building=${info.id}${info.latitude ? `&lat=${info.latitude}&lng=${info.longitude}` : ""}`}><ArrowLeft size={16} aria-hidden="true" />지도</Link></nav>
+  const Outer = embedded ? "div" : "main";
+  return <div className={embedded ? "cx-embedded" : "screen complex-screen"}>
+    {embedded ? null : <AppHeader />}
+    <Outer className={embedded ? "cx-embedded-body" : "screen-main"} id={embedded ? undefined : "main"}>
+      {embedded ? null : <nav className="crumbs"><Link href={`/?building=${info.id}${info.latitude ? `&lat=${info.latitude}&lng=${info.longitude}` : ""}`}><ArrowLeft size={16} aria-hidden="true" />지도</Link></nav>}
       <header className="cx-head">
-        <h1>{info.name}</h1>
+        {embedded ? <h2 className="cx-title">{info.name}</h2> : <h1>{info.name}</h1>}
         <p>{[info.regionName, info.umdName, info.builtYear ? `${info.builtYear}년 준공` : null].filter(Boolean).join(" · ")}</p>
         <div className="cx-head-actions">
           <FavoriteButton buildingId={info.id} buildingName={info.name} />
@@ -286,6 +290,6 @@ export default function ComplexDetailView({ id }: { id: string }) {
         <Link href={`/community/verify?${new URLSearchParams({ building: info.id, name: info.name })}`}><span className="dot" aria-hidden="true" /><span><strong>내 단지 인증하기</strong><small>우리 단지 게시판에 글을 쓰려면</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
         <a href={detail.sourceUrl} target="_blank" rel="noreferrer"><ExternalLink size={20} aria-hidden="true" /><span><strong>국토교통부 실거래가 공개시스템</strong><small>원자료 직접 확인</small></span><ChevronRight size={18} aria-hidden="true" /></a>
       </section>
-    </main>
+    </Outer>
   </div>;
 }

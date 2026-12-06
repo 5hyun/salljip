@@ -51,3 +51,36 @@
 .acc-legal h2 { font-size: 18px; }
 .acc-legal table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .acc-legal th, .acc-legal td { padding: 8px 6px; border-bottom: 1px solid var(--line, #eee9e2); text-align: left; vertical-align: top; }
+
+/* 아이디·비밀번호 로그인 */
+.acc-local { display: grid; gap: 12px; }
+.acc-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 14px; background: var(--fill, #f3efe9); }
+.acc-tabs button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-3, #6f6962); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.acc-tabs button[aria-pressed="true"] { background: var(--surface, #fff); color: var(--ink, #23201c); box-shadow: 0 1px 2px rgba(35, 32, 28, 0.12); }
+.acc-field { display: grid; gap: 6px; }
+.acc-field > span, .acc-field > label { font-size: 14px; font-weight: 600; color: var(--ink-2, #3a352f); }
+.acc-input { width: 100%; box-sizing: border-box; }
+.acc-input[aria-invalid="true"] { border-color: var(--danger, #c8463a); }
+.acc-input:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand, #c2562f) 40%, transparent); outline-offset: 1px; }
+.acc-pass { position: relative; }
+.acc-pass .acc-input { padding-right: 52px; }
+.acc-eye { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--ink-3, #6f6962); cursor: pointer; }
+.acc-hint { color: var(--ink-3, #6f6962); font-size: 13px; line-height: 1.5; }
+.acc-local .acc-error:empty { display: none; }
+.acc-local .acc-primary { margin-top: 0; }
+.acc-or { display: flex; align-items: center; gap: 12px; margin: 6px 0 2px; color: var(--ink-soft, #9a938a); font-size: 13px; }
+.acc-or::before, .acc-or::after { content: ""; flex: 1; height: 1px; background: var(--line, #eee9e2); }
+:where(.acc-tabs button, .acc-eye, .acc-primary):focus-visible { outline: 3px solid color-mix(in srgb, var(--brand, #c2562f) 40%, transparent); outline-offset: 2px; }
+
+/* 본인인증 · 비밀번호 찾기 */
+.acc-page > .acc-card + .acc-card { margin-top: 12px; }
+.acc-step { display: flex; align-items: center; gap: 6px; margin: 0 0 6px !important; font-size: 17px !important; }
+.acc-identity .acc-step svg { color: var(--school, #2f7d4f); }
+.acc-with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.acc-status:empty { display: none; }
+.acc-signup { margin: 0; text-align: center; color: var(--ink-3, #6f6962); font-size: 15px; }
+.acc-signup a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--brand, #c2562f); font-weight: 700; }
+.acc-step-off { opacity: 0.55; }
+.acc-forgot { justify-self: end; min-height: 44px; display: inline-flex; align-items: center; color: var(--ink-3, #6f6962); font-size: 14px; }
+.acc-link-primary { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.acc-input:disabled { background: var(--fill, #f3efe9); }

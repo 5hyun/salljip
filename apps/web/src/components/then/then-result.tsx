@@ -149,7 +149,7 @@ export default function ThenResult({ q }: { q: ThenQuery }) {
               </select></label>
           </div>
           <ul className="cand-list">{list.map((c) => <CandidateRow key={c.building.id} c={c} q={q} unit={unit} />)}</ul>
-          <Link className="ghost-btn wide" href={`/map?${new URLSearchParams({ mode: "past", month: q.month, equity: String(q.equity), loan: String(q.loan) })}`}><MapIcon size={17} aria-hidden="true" />후보를 지도에서 보기</Link>
+          <Link className="ghost-btn wide" href={`/?${new URLSearchParams({ mode: "past", month: q.month, equity: String(q.equity), loan: String(q.loan) })}`}><MapIcon size={17} aria-hidden="true" />후보를 지도에서 보기</Link>
         </>}
         <div className="data-caution"><CircleAlert size={16} aria-hidden="true" /><p><strong>알아두세요</strong>그때 실제 매물이 있었는지, 대출이 됐는지는 알 수 없어요. 세금·수수료는 빼고 계산했어요. 과거 결과일 뿐이에요. <Link href="/about#then">계산 방법</Link></p></div>
         <section className="share-row">

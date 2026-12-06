@@ -26,7 +26,7 @@ export default function SchoolDetailView({ id }: { id: string }) {
   return <div className="screen">
     <AppHeader />
     <main className="screen-main narrow" id="main">
-      <nav className="crumbs"><Link href={school ? `/map?lat=${school.latitude}&lng=${school.longitude}` : "/map"}><ArrowLeft size={16} aria-hidden="true" />지도</Link></nav>
+      <nav className="crumbs"><Link href={school ? `/?lat=${school.latitude}&lng=${school.longitude}` : "/"}><ArrowLeft size={16} aria-hidden="true" />지도</Link></nav>
       {error ? <div className="notice-box" role="alert"><CircleAlert size={18} aria-hidden="true" />{error}</div> : null}
       {!school && !error ? <div className="skeleton-block" aria-busy="true" /> : null}
       {school ? <>

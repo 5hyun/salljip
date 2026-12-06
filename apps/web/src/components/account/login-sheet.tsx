@@ -1,16 +1,94 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
-import { devLogin, getProviders, loginUrl, type ProviderInfo } from "@/lib/account";
+import { useEffect, useId, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Eye, EyeOff, X } from "lucide-react";
+import { devLogin, getProviders, localLogin, localSignup, loginUrl, type Account, type ProviderInfo } from "@/lib/account";
 import { useAccount } from "./use-account";
 import "./account.css";
 
-const PROVIDER_STYLE: Record<string, string> = { kakao: "kakao", naver: "naver", apple: "apple", dev: "dev" };
+const PROVIDER_STYLE: Record<string, string> = { kakao: "kakao", naver: "naver", dev: "dev" };
+const SOCIAL = new Set(["kakao", "naver"]);
+const USERNAME = /^[a-z0-9_]{4,20}$/;
+
+/**
+ * 아이디·비밀번호 입력 한 벌. 로그인(mode="login")과 회원가입 첫 단계(mode="signup")가 같이 쓴다.
+ * 오류는 입력칸에 연결해 읽어 준다(aria-describedby).
+ */
+export function LocalForm({ mode, onDone, signupHref }: { mode: "login" | "signup"; onDone: (user: Account) => void; signupHref?: string }) {
+  const id = useId();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ field: "username" | "password" | "form"; text: string } | null>(null);
+  const userRef = useRef<HTMLInputElement>(null);
+  const passRef = useRef<HTMLInputElement>(null);
+  const signup = mode === "signup";
+
+  const fail = (field: "username" | "password" | "form", text: string) => {
+    setError({ field, text });
+    (field === "password" ? passRef : userRef).current?.focus();
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    const u = username.trim().toLowerCase();
+    if (signup && !USERNAME.test(u)) return fail("username", "아이디는 영문 소문자·숫자·밑줄(_) 4~20자로 정해 주세요. 이메일 주소는 쓸 수 없어요.");
+    if (!u) return fail("username", "아이디를 입력해 주세요.");
+    if (!password) return fail("password", "비밀번호를 입력해 주세요.");
+    if (signup && [...password].length < 10) return fail("password", "비밀번호는 10자 이상으로 정해 주세요.");
+    if (signup && password.toLowerCase().includes(u)) return fail("password", "비밀번호에 아이디를 넣을 수 없어요.");
+    setBusy(true);
+    setError(null);
+    try {
+      const { user }: { user: Account } = signup ? await localSignup(u, password) : await localLogin(u, password);
+      setPassword("");
+      onDone(user);
+    } catch (err) {
+      const text = err instanceof Error ? err.message : signup ? "가입하지 못했어요." : "로그인하지 못했어요.";
+      fail(signup && /아이디/.test(text) && !/비밀번호/.test(text) ? "username" : signup ? "password" : "form", text);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const describedBy = (field: "username" | "password") =>
+    [signup ? `${id}-hint-${field}` : null, error && (error.field === field || error.field === "form") ? `${id}-err` : null]
+      .filter(Boolean).join(" ") || undefined;
+
+  return <form className="acc-local" onSubmit={submit} noValidate>
+    <div className="acc-field">
+      <label htmlFor={`${id}-u`}>아이디</label>
+      <input ref={userRef} id={`${id}-u`} className="acc-input" name="username" value={username} onChange={(e) => setUsername(e.target.value)}
+        autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20}
+        aria-invalid={error?.field === "username" || undefined} aria-describedby={describedBy("username")} />
+      {signup ? <small id={`${id}-hint-username`} className="acc-hint">영문 소문자·숫자·밑줄(_) 4~20자</small> : null}
+    </div>
+    <div className="acc-field">
+      <label htmlFor={`${id}-p`}>비밀번호</label>
+      <div className="acc-pass">
+        <input ref={passRef} id={`${id}-p`} className="acc-input" name="password" type={show ? "text" : "password"} value={password}
+          onChange={(e) => setPassword(e.target.value)} autoComplete={signup ? "new-password" : "current-password"} maxLength={64}
+          autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          aria-invalid={error?.field === "password" || undefined} aria-describedby={describedBy("password")} />
+        <button type="button" className="acc-eye" onClick={() => setShow((v) => !v)} aria-pressed={show} aria-label="비밀번호 보기">
+          {show ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+        </button>
+      </div>
+      {signup ? <small id={`${id}-hint-password`} className="acc-hint">10자 이상. 아이디는 넣지 말고, 외우기 쉬운 문장형을 추천해요.</small> : null}
+    </div>
+    <p id={`${id}-err`} className="acc-error" role="status">{error?.text ?? ""}</p>
+    {!signup ? <a className="acc-forgot" href="/login/reset">비밀번호를 잊었어요</a> : null}
+    <button type="submit" className="acc-primary" aria-busy={busy || undefined}>{busy ? (signup ? "만드는 중…" : "로그인하는 중…") : signup ? "아이디 만들기" : "로그인"}</button>
+    {!signup && signupHref ? <p className="acc-signup">처음이세요? <a href={signupHref}>회원가입</a></p> : null}
+  </form>;
+}
 
 /** 로그인 버튼 묶음. 키가 없는 제공자는 숨긴다. */
 export function LoginButtons({ returnTo, onDevLogin }: { returnTo: string; onDevLogin?: () => void }) {
+  const router = useRouter();
   const [providers, setProviders] = useState<ProviderInfo[] | null>(null);
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -20,8 +98,15 @@ export function LoginButtons({ returnTo, onDevLogin }: { returnTo: string; onDev
   const available = (providers ?? []).filter((p) => p.available);
   if (providers === null) return <p className="acc-muted">로그인 방법을 불러오는 중…</p>;
   if (available.length === 0) return <p className="acc-muted">지금은 로그인을 준비하고 있어요. 저장 없이 모든 화면은 그대로 쓸 수 있어요.</p>;
+  const hasLocal = available.some((p) => p.id === "local");
+  const social = available.filter((p) => SOCIAL.has(p.id));
   return <div className="acc-providers">
-    {available.filter((p) => p.id !== "dev").map((p) => <a key={p.id} className={`acc-provider ${PROVIDER_STYLE[p.id]}`} href={loginUrl(p.id, returnTo)}>
+    {hasLocal ? <LocalForm mode="login" signupHref={`/login/welcome?next=${encodeURIComponent(returnTo)}`} onDone={(user) => {
+      if (!user.agreed) router.push(`/login/welcome?next=${encodeURIComponent(returnTo)}`);
+      else onDevLogin?.();
+    }} /> : null}
+    {hasLocal && social.length ? <p className="acc-or"><span>또는</span></p> : null}
+    {social.map((p) => <a key={p.id} className={`acc-provider ${PROVIDER_STYLE[p.id]}`} href={loginUrl(p.id, returnTo)}>
       {p.label}로 시작
     </a>)}
     {available.some((p) => p.id === "dev") ? <form className="acc-dev" onSubmit={async (e) => {
